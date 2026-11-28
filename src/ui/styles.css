@@ -1145,3 +1145,16 @@ span.ph-tl-name { cursor: default; } .ph-tl-name b { font-weight: 600; overflow:
 .ph-plan .ph-card-h b { font: 600 22px var(--mono); }
 .ph-plan-o { font-size: 11px; color: var(--fg-2); }
 .ph-plans-x { position: absolute; right: 0; top: -18px; font-size: 11px; }
+
+/* sabotage and the council's heads-up */
+.sab-house { border-top: 1px solid var(--line-soft); padding: 8px 12px; display: grid; gap: 6px; }
+.sab-site { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.sab-name { flex: 1; min-width: 220px; }
+.sab-acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.danger { border-color: var(--orange); color: var(--orange); }
+.heads { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; padding: 8px 12px 12px; }
+.head { display: grid; gap: 3px; border: 1px solid var(--line); border-left-width: 3px; padding: 8px 10px; font-size: 12px; }
+.head b { font-size: 13px; }
+.head.lv3 { border-left-color: var(--orange); }
+.head.lv2 { border-left-color: var(--amber); }
+.head.lv1 { border-left-color: var(--line); }

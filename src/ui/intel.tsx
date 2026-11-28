@@ -15,6 +15,7 @@ import type { World } from '../sim/types';
 import { atWarWith, cannotPlant, networksOf, NETWORK_LIMIT, plantNetwork, plantTerms, recallNetwork } from '../sim/networks';
 import { absoluteCycle } from '../sim/time';
 import { houseName } from '../sim/archon';
+import { SabotagePanel } from './sabotage';
 
 const bar = (n: number) => `[${'█'.repeat(Math.round(n / 10))}${'░'.repeat(10 - Math.round(n / 10))}]`;
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -45,6 +46,7 @@ export function IntelPage({ bare }: { bare?: boolean } = {}) {
         <Cells run={run} />
         <IntelList run={run} />
         <Networks run={run} />
+        <SabotagePanel className="span-6" />
         <Agents run={run} />
         <Wrongs />
       </div>

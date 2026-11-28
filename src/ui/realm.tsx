@@ -1,3 +1,4 @@
+import { knownLanes } from '../sim/sabotage';
 import { AnnalsNav } from './annalsnav';
 // The houses as players (aims, alliances, feuds, the Numarade's favour, poaching), renown, veterans, and
 // the lane watch, embargo and convoy-intelligence panels.
@@ -219,21 +220,27 @@ export function WatchPanel({ className }: { className?: string }) {
   const { run, err } = usePlay();
   const P = world.playerHouseId;
   const mine = watchOf(world);
-  const others = (world.lanes?.watches ?? []).filter((w) => w.house !== P);
+  // Unmarked raiders are nobody's, as far as anyone else can see.
+  const others = (world.lanes?.watches ?? []).filter((w) => w.house !== P && w.stance !== 'raid');
   const leaders = huntersFree(world);
   const ships = freeWatchShips(world);
   const [lane, setLane] = useState(LANES[0]!.id);
   const [leader, setLeader] = useState(leaders[0] ?? '');
   const [picked, setPicked] = useState<string[]>(ships.slice(0, 1));
   const [stance, setStance] = useState<WatchStance>('secure');
+  const quarries = Object.keys(world.economy.houses).filter((h) => h !== P && knownLanes(world, h).length);
+  const [quarry, setQuarry] = useState(quarries[0] ?? '');
+  const target = quarries.includes(quarry) ? quarry : quarries[0] ?? '';
+  const laneChoices = stance === 'raid' ? LANES.filter((l) => knownLanes(world, target).includes(l.id)) : LANES;
+  const laneNow = laneChoices.some((l) => l.id === lane) ? lane : laneChoices[0]?.id ?? lane;
   const chosen = picked.filter((id) => ships.includes(id));
-  const why = cannotWatch(world, lane, leader, chosen);
+  const why = cannotWatch(world, laneNow, leader, chosen, stance, target);
   return (
     <Panel title="Lane watches" aside={`${mine.length} of ours · upkeep each Phase`} className={className}>
       {err ? <p className="body error">{err}</p> : null}
       {mine.map((w) => (
         <div key={w.id} className="row">
-          <span style={{ flex: 1 }}>{w.stance === 'blockade' ? 'Blockading' : 'Securing'} the {laneName(world, LANE_BY_ID[w.lane]!)} lane <span className="muted">· <PersonById id={w.leaderId} /> with {w.shipIds.map((id) => world.fleet.ships[id]?.name).join(', ')} · {fmt(WATCH_UPKEEP(w.shipIds.length))}/Phase{w.stopped ? ` · ${w.stopped} stopped` : ''}</span></span>
+          <span style={{ flex: 1 }}>{w.stance === 'raid' ? <>Raiding <HouseLink id={w.target!} />'s convoys, unmarked, on</> : w.stance === 'blockade' ? 'Blockading' : 'Securing'} the {laneName(world, LANE_BY_ID[w.lane]!)} lane <span className="muted">· <PersonById id={w.leaderId} /> with {w.shipIds.map((id) => world.fleet.ships[id]?.name).join(', ')} · {fmt(WATCH_UPKEEP(w.shipIds.length))}/Phase{w.stopped ? ` · ${w.stopped} stopped` : ''}</span></span>
           <button type="button" className="btn small" onClick={() => run((x) => endWatch(x, w.id))}>Call home</button>
         </div>
       ))}
@@ -242,14 +249,15 @@ export function WatchPanel({ className }: { className?: string }) {
       ))}
       <div className="stack" style={{ gap: 6, marginTop: 8 }}>
         <div className="actions">
-          <select className="text" value={lane} onChange={(e) => setLane(e.target.value)} style={{ width: 'auto' }}>
-            {LANES.map((l) => <option key={l.id} value={l.id}>{laneName(world, l)}</option>)}
+          {stance === 'raid' ? <select className="text" aria-label="House to raid" value={target} onChange={(e) => setQuarry(e.target.value)} style={{ width: 'auto' }}>{quarries.map((h) => <option key={h} value={h}>House {world.houses[h]?.name ?? h}</option>)}</select> : null}
+          <select className="text" value={laneNow} onChange={(e) => setLane(e.target.value)} style={{ width: 'auto' }}>
+            {laneChoices.map((l) => <option key={l.id} value={l.id}>{laneName(world, l)}</option>)}
           </select>
           <select className="text" value={leader} onChange={(e) => setLeader(e.target.value)} style={{ width: 'auto' }}>
             {leaders.length === 0 ? <option value="">No knight free</option> : null}
             {leaders.map((id) => <option key={id} value={id}>{world.characters[id]!.name.given} {world.characters[id]!.name.family ?? ''}</option>)}
           </select>
-          {(['secure', 'blockade'] as WatchStance[]).map((s) => <button key={s} type="button" className={`btn small${stance === s ? ' primary' : ''}`} onClick={() => setStance(s)}>{s === 'secure' ? 'Secure it' : 'Blockade it'}</button>)}
+          {(['secure', 'blockade', 'raid'] as WatchStance[]).map((s) => <button key={s} type="button" className={`btn small${stance === s ? ' primary' : ''}`} disabled={s === 'raid' && !quarries.length} title={s === 'raid' && !quarries.length ? 'Our people inside a house must find which lanes its convoys run first.' : undefined} onClick={() => setStance(s)}>{s === 'secure' ? 'Secure it' : s === 'blockade' ? 'Blockade it' : 'Raid their convoys'}</button>)}
         </div>
         <div className="actions" style={{ fontSize: 12 }}>
           <span className="muted">Ships:</span>
@@ -261,10 +269,10 @@ export function WatchPanel({ className }: { className?: string }) {
           ))}
         </div>
         <div className="actions">
-          <button type="button" className="btn small primary" disabled={!!why} title={why ?? ''} onClick={() => run((w) => startWatch(w, lane, leader, chosen, stance))}>{why ?? `Send them · ${fmt(WATCH_UPKEEP(chosen.length))} a Phase`}</button>
+          <button type="button" className="btn small primary" disabled={!!why} title={why ?? ''} onClick={() => run((w) => startWatch(w, laneNow, leader, chosen, stance, target))}>{why ?? `Send them · ${fmt(WATCH_UPKEEP(chosen.length))} a Phase`}</button>
         </div>
       </div>
-      <p className="body muted" style={{ margin: '6px 0 0', fontSize: 12 }}>Securing a lane makes our runs and our allies' far safer and quiets our sectors. Blockading it also stops other houses' convoys and takes the cargo, and every house that is not our friend resents it.</p>
+      <p className="body muted" style={{ margin: '6px 0 0', fontSize: 12 }}>Securing a lane makes our runs and our allies' far safer and quiets our sectors. Blockading it also stops other houses' convoys and takes the cargo, and every house that is not our friend resents it. Raiding sends ships with their marks painted out after one house's convoys, on a lane our people inside it say they run: nobody resents what they cannot trace, but a crew may be recognised.</p>
     </Panel>
   );
 }

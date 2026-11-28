@@ -328,7 +328,7 @@ function Page({ route, setWorld }: { route: Route; setWorld: (w: World) => void 
     case 'vaults': return <ExchequerPage key="vaults" drawer="vaults" />;
     case 'build': return <BuildPage key={route.what ?? ''} what={route.what} />;
     case 'spend': return <ExchequerPage key="spend" drawer="works" />;
-    case 'lanes': return <LanesPage />;
+    case 'lanes': return <LanesPage key={route.view ?? ''} view={route.view} />;
     case 'numarade': return <NumaradePage />;
     case 'rankings': return <RankingsPage />;
     case 'history': return <HistoryPage />;

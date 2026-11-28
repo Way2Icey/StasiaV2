@@ -26,6 +26,7 @@ import { siteDefence } from './places';
 import { equipPower } from './standing';
 import { shipLog } from './fleet';
 import { advanceNetworks } from './networks';
+import { advanceSabotage } from './sabotage';
 import type { Captive, Character, World } from './types';
 
 export type Method = 'talk' | 'press' | 'break';
@@ -60,7 +61,10 @@ export interface Intel {
 
 export interface DoubleAgent { personId: string; for: string; since: GameDate; reports: number; burned?: boolean; /** Whether they are really ours. Hidden from the player. */ ours: boolean; asked?: number }
 export interface Wrong { by: string; against: string; text: string; year: number }
-export interface IntelState { items: Intel[]; agents: DoubleAgent[]; wrongs: Wrong[]; /** Spy networks (networks.ts). */ networks?: import('./networks').Network[] }
+export interface IntelState { items: Intel[]; agents: DoubleAgent[]; wrongs: Wrong[]; /** Spy networks (networks.ts). */ networks?: import('./networks').Network[];
+  /** What our people know of each house's sites and convoy lanes (sabotage.ts). */ known?: Record<string, import('./sabotage').Known>;
+  /** Sites struck and down: how much is lost, until when. */ struck?: Record<string, { cut: number; until: number }>;
+  /** When we last struck at each house. */ strikeCool?: Record<string, number> }
 
 export function ensureIntel(w: World): IntelState {
   w.intel ??= { items: [], agents: [], wrongs: [] };
@@ -273,6 +277,7 @@ export function advanceIntel(w: World, rng: Rng, phaseTurned: boolean): void {
   const s = w.intel;
   const now = absoluteCycle(w.date);
   advanceNetworks(w, rng);
+  advanceSabotage(w, rng);
   for (const a of s.agents) {
     const c = w.characters[a.personId];
     if (a.burned || !c?.alive) continue;

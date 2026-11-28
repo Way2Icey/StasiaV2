@@ -1,3 +1,4 @@
+import { HeadsUpPanel } from './sabotage';
 import { StoresStrip } from './stores';
 import { MarksList } from './account';
 import { HouseDossier, HouseList, useDossierNav } from './dossier';
@@ -112,6 +113,7 @@ export function ThroneRoom() {
       <RaidPanel />
       <DeckTiles />
       <StoresStrip />
+      <HeadsUpPanel className="span-12" />
       <div className="grid">
         <div className="span-7 stack">
           <Desk />

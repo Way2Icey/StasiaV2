@@ -31,13 +31,13 @@ function usePlay() {
 
 const FATE: Record<string, string> = { arrived: 'arrived', taken: 'TAKEN', seized: 'SEIZED', lost: 'LOST', saved: 'saved by the escort' };
 
-export function LanesPage() {
+export function LanesPage({ view: asked }: { view?: 'trade' | 'corsairs' | 'lanes' } = {}) {
   const world = useWorld();
   const { run, err } = usePlay();
   const P = world.playerHouseId;
   const s = world.lanes;
   const [open, setOpen] = useState<string | null>(null);
-  const [view, setView] = useState<'trade' | 'corsairs' | 'lanes'>(() => { try { return (sessionStorage.getItem('stasia.lanesView') as 'trade') || 'trade'; } catch { return 'trade'; } });
+  const [view, setView] = useState<'trade' | 'corsairs' | 'lanes'>(() => { if (asked) return asked; try { return (sessionStorage.getItem('stasia.lanesView') as 'trade') || 'trade'; } catch { return 'trade'; } });
   const pick = (v: 'trade' | 'corsairs' | 'lanes') => { setView(v); try { sessionStorage.setItem('stasia.lanesView', v); } catch { /* none */ } };
   if (!s) return null;
   const now = absoluteCycle(world.date);

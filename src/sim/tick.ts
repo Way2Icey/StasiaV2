@@ -8,6 +8,7 @@ import { advanceSeatReports } from './seatReports';
 import { advanceTalkRequests } from './talk';
 import { advanceEvents } from './events';
 import { housekeeping } from './housekeeping';
+import { advanceHeadsUp } from './heads';
 import { advanceStory } from './story';
 import { advanceCrash, checkDebt, marketShocks, maybeCrash } from './arcs_economy';
 import './arcs';
@@ -87,8 +88,12 @@ import type { World } from './types';
  * One press of Continue: advance the clock and resolve what happens.
  * Returns a new world; the input is not modified.
  */
+/** A copy of the world for a turn to work on. The world is plain data (saves are JSON), and a JSON round-trip
+ *  copies it faster and more steadily than structuredClone, which matters when every turn makes one. */
+export function copyWorld(w: World): World { return JSON.parse(JSON.stringify(w)) as World; }
+
 export function advanceTurn(input: World): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   stepInPlace(world);
   return world;
 }
@@ -127,6 +132,7 @@ function stepInPlace(world: World): void {
   advanceCaptives(world, rng, crossed.phases > 0);
   advanceBounties(world, rng, crossed.phases > 0, crossed.orbits > 0);
   advanceIntel(world, rng, crossed.phases > 0);
+  if (crossed.phases > 0) advanceHeadsUp(world);
   advanceConcerns(world, rng, crossed.phases > 0);
   advanceOrders(world, rng);
   advanceQuests(world, rng, crossed.phases > 0);
@@ -201,7 +207,7 @@ const stopsOf = (p: boolean | Partial<StopPrefs> | undefined): StopPrefs => (p =
  * when something needs the player, by the player's stops. The input is untouched.
  */
 export function advanceUntil(input: World, turns: number, stops: boolean | Partial<StopPrefs> = true): { world: World; ran: number; stop?: Interruption } {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const prefs = stopsOf(stops);
   const any = stops !== false;
   for (let i = 0; i < turns; i++) {

@@ -542,6 +542,8 @@ export interface Boon {
 export type Stance = 'friendly' | 'neutral' | 'opposed';
 
 export interface World {
+  /** What the council last told us, by heads-up key and how grave (heads.ts). */
+  heads?: Record<string, number>;
   version: 11;
   seed: string;
   date: GameDate;

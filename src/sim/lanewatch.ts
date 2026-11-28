@@ -20,6 +20,7 @@ import { meet } from './relationships';
 import { aimBias, allied, shiftFavour } from './houses';
 import { absoluteCycle, CYCLES_PER_PHASE } from './time';
 import { RESOURCE_LABEL } from '../data/economy';
+import { cannotRaidLane, takenByRaid } from './sabotage';
 import { compactOf, convoyLabel, ensureLanes, laneName, LANE_BY_ID, type Convoy, type Faction, type Lane } from './lanes';
 import type { GameDate } from './time';
 import type { World } from './types';
@@ -28,8 +29,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 const H = (w: World, id: string) => `House ${w.houses[id]?.name ?? id}`;
 
-export type WatchStance = 'secure' | 'blockade';
-export interface Watch { id: string; house: string; lane: string; leaderId: string; shipIds: string[]; stance: WatchStance; since: GameDate; stopped: number }
+/** Secure: our runs safer. Blockade: every unfriendly house's convoys stopped, openly. Raid: unmarked ships take
+ *  one house's convoys on a lane our people know it uses, and with luck nobody knows whose they were. */
+export type WatchStance = 'secure' | 'blockade' | 'raid';
+export interface Watch { id: string; house: string; lane: string; leaderId: string; shipIds: string[]; stance: WatchStance; since: GameDate; stopped: number; /** A raid's quarry. */ target?: string }
 export interface Embargo { id: string; by: string; against: string; since: GameDate }
 
 export const WATCH_UPKEEP = (ships: number) => 250 + ships * 120;
@@ -60,28 +63,31 @@ export function blockadeStops(world: World, rng: Rng, c: Convoy, lane: Lane): bo
   if (c.owner === 'free' && !rng.chance(0.5)) return false;
   const P = world.playerHouseId;
   for (const w of watchesOn(world, lane.id)) {
-    if (w.stance !== 'blockade') continue;
-    const victim = c.buyer ?? c.owner;
-    if (victim !== 'free' && friendly(world, w.house, victim)) continue;
+    if (w.stance !== 'blockade' && w.stance !== 'raid') continue;
+    const raid = w.stance === 'raid';
+    const victim = raid ? c.owner : c.buyer ?? c.owner;
+    if (raid ? victim !== w.target : victim !== 'free' && friendly(world, w.house, victim)) continue;
     const esc = c.escort ? world.fleet?.ships[c.escort] : undefined;
     const ours = watchPower(world, w);
     const theirs = esc && !esc.lost ? powerOf(world, esc) : 0;
-    if (!rng.chance(clamp(0.65 * ours / (ours + theirs + 10), 0.1, 0.8))) continue;
+    // A few unmarked ships must find their quarry; a blockade sits across the lane and stops what comes.
+    if (!rng.chance(clamp(0.65 * ours / (ours + theirs + 10), 0.1, 0.8) * (raid ? 0.6 : 1))) continue;
     // Stopped: the cargo is taken into the blockader's stores; the owner loses it.
     w.stopped++;
     record(world, w.house, { resource: c.good, amount: c.qty, label: `Taken by our lane watch on the ${laneName(world, lane)} lane`, kind: 'raid' });
     if (victim !== 'free') {
       const take = Math.min(Math.max(0, econ(world, victim).stock[c.good]), c.qty);
       if (c.kind === 'export') record(world, victim, { resource: 'othes', amount: -Math.min(Math.max(0, econ(world, victim).stock.othes), c.value), label: `Stopped by ${H(world, w.house)}'s blockade`, kind: 'raid' });
-      else record(world, victim, { resource: c.good, amount: -take, label: `Stopped by ${H(world, w.house)}'s blockade`, kind: 'raid' });
-      shiftRelation(world, victim, w.house, -6);
+      else record(world, victim, { resource: c.good, amount: -take, label: raid ? `Taken by unmarked ships on the ${laneName(world, lane)} lane` : `Stopped by ${H(world, w.house)}'s blockade`, kind: 'raid' });
+      if (!raid) shiftRelation(world, victim, w.house, -6);
+      else if (w.house === P) takenByRaid(world, rng, victim, laneName(world, lane));
     }
     const lead = world.characters[w.leaderId];
     const what = convoyLabel(world, c);
-    if (w.house === P) logRecord(world, { kind: 'world', type: 'raid', severity: 1, seat: 'grandMaster', houseIds: [P, ...(victim !== 'free' ? [victim] : [])], text: `${lead?.name.given ?? 'Our watch'} stopped ${what} on the ${laneName(world, lane)} lane and took the cargo.`, effects: [`+${fmt(c.qty)} ${RESOURCE_LABEL[c.good].toLowerCase()}`], who: lead ? [{ id: lead.id, part: 'held the lane' }] : [] });
+    if (w.house === P) logRecord(world, { kind: 'world', type: 'raid', severity: 1, seat: 'grandMaster', houseIds: [P, ...(victim !== 'free' ? [victim] : [])], text: raid ? `Our unmarked ships under ${lead?.name.given ?? 'our captain'} took ${what} on the ${laneName(world, lane)} lane.` : `${lead?.name.given ?? 'Our watch'} stopped ${what} on the ${laneName(world, lane)} lane and took the cargo.`, effects: [`+${fmt(c.qty)} ${RESOURCE_LABEL[c.good].toLowerCase()}`], who: lead ? [{ id: lead.id, part: 'held the lane' }] : [] });
     else if (victim === P) logRecord(world, { kind: 'world', type: 'raid', severity: 2, seat: 'steward', houseIds: [P, w.house], text: `${H(world, w.house)}'s blockade on the ${laneName(world, lane)} lane stopped ${what} and took the cargo.`, effects: [`Lost about ${fmt(c.value)} othes`] });
     const t = world.lanes.done;
-    c.fate = 'seized'; c.by = w.house; c.note = 'stopped by a blockade';
+    c.fate = 'seized'; c.by = raid ? 'unmarked ships' : w.house; c.note = raid ? 'taken by unmarked ships' : 'stopped by a blockade';
     delete world.lanes.convoys[c.id];
     t.unshift(c);
     world.lanes.done = t.slice(0, 60);
@@ -116,9 +122,10 @@ export function freeWatchShips(world: World, house = world.playerHouseId): strin
   return Object.values(world.fleet?.ships ?? {}).filter((s) => s.houseId === house && !s.lost && !s.arrives && !s.ready && !s.crucible && !s.watch && s.condition >= 40).map((s) => s.id);
 }
 
-export function cannotWatch(world: World, laneId: string, leaderId: string, shipIds: string[]): string | null {
+export function cannotWatch(world: World, laneId: string, leaderId: string, shipIds: string[], stance: WatchStance = 'secure', target?: string): string | null {
   const P = world.playerHouseId;
   if (!LANE_BY_ID[laneId]) return 'Choose a lane.';
+  if (stance === 'raid') { const why = cannotRaidLane(world, laneId, target ?? ''); if (why) return why; }
   if (watchesOn(world, laneId).some((w) => w.house === P)) return 'We already hold that lane.';
   const c = world.characters[leaderId];
   if (!c?.alive || c.houseId !== P) return 'Choose a knight to lead it.';
@@ -140,17 +147,17 @@ function act(input: World, fn: (w: World, rng: Rng) => void): World {
   return w;
 }
 
-export function startWatch(input: World, laneId: string, leaderId: string, shipIds: string[], stance: WatchStance): World {
-  if (cannotWatch(input, laneId, leaderId, shipIds)) return input;
+export function startWatch(input: World, laneId: string, leaderId: string, shipIds: string[], stance: WatchStance, target?: string): World {
+  if (cannotWatch(input, laneId, leaderId, shipIds, stance, target)) return input;
   return act(input, (w) => {
     const P = w.playerHouseId;
-    const watch: Watch = { id: `lw${w.nextId++}`, house: P, lane: laneId, leaderId, shipIds, stance, since: w.date, stopped: 0 };
+    const watch: Watch = { id: `lw${w.nextId++}`, house: P, lane: laneId, leaderId, shipIds, stance, since: w.date, stopped: 0, ...(stance === 'raid' ? { target } : {}) };
     (w.lanes.watches ??= []).push(watch);
     const lead = w.characters[leaderId]!;
     lead.flags.push({ id: 'watch', since: w.date, detail: `holding the ${laneName(w, LANE_BY_ID[laneId]!)} lane` });
     for (const id of shipIds) w.fleet.ships[id]!.watch = watch.id;
     const lane = LANE_BY_ID[laneId]!;
-    logRecord(w, { kind: 'council', type: 'decision', severity: 1, houseIds: [P], text: `${lead.name.given} takes ${shipIds.length} ship${shipIds.length === 1 ? '' : 's'} to ${stance === 'blockade' ? 'blockade' : 'secure'} the ${laneName(w, lane)} lane. Upkeep ${fmt(WATCH_UPKEEP(shipIds.length))} a Phase.`, who: [{ id: lead.id, part: 'leads the watch' }], quote: { from: lead.id, text: stance === 'blockade' ? 'Nothing of theirs gets through.' : 'Our convoys will sleep easy.' } });
+    logRecord(w, { kind: 'council', type: 'decision', severity: 1, houseIds: [P], text: stance === 'raid' ? `${lead.name.given} takes ${shipIds.length} ship${shipIds.length === 1 ? '' : 's'}, their marks painted out, to wait for House ${w.houses[target!]?.name ?? target}'s convoys on the ${laneName(w, lane)} lane. Upkeep ${fmt(WATCH_UPKEEP(shipIds.length))} a Phase.` : `${lead.name.given} takes ${shipIds.length} ship${shipIds.length === 1 ? '' : 's'} to ${stance === 'blockade' ? 'blockade' : 'secure'} the ${laneName(w, lane)} lane. Upkeep ${fmt(WATCH_UPKEEP(shipIds.length))} a Phase.`, who: [{ id: lead.id, part: 'leads the watch' }], quote: { from: lead.id, text: stance === 'raid' ? 'Nobody will know whose ships they were.' : stance === 'blockade' ? 'Nothing of theirs gets through.' : 'Our convoys will sleep easy.' } });
     if (stance === 'blockade') for (const h of Object.keys(w.houses)) if (h !== P && !friendly(w, P, h)) shiftRelation(w, h, P, -5);
   });
 }

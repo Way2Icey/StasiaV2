@@ -48,7 +48,7 @@ export type Route =
   | { kind: 'vaults' }
   | { kind: 'build'; what?: string }
   | { kind: 'spend' }
-  | { kind: 'lanes' }
+  | { kind: 'lanes'; view?: 'trade' | 'corsairs' | 'lanes' }
   | { kind: 'numarade' }
   | { kind: 'rankings' }
   | { kind: 'history' }
