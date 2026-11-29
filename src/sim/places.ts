@@ -5,6 +5,7 @@
 import { Rng } from './rng';
 import type { LedgerLine, World } from './types';
 import type { Wild } from './frontier';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -157,7 +158,7 @@ export function outpostFor(w: World, wild: Wild, holder: string): Site {
 }
 
 export function setSiteOverseer(input: World, siteId: string, personId: string | null): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const s = w.places?.sites[siteId];
   if (!s || s.holder !== w.playerHouseId) throw new Error('Not ours.');
   if (personId && w.characters[personId]?.houseId !== w.playerHouseId) throw new Error('Not one of ours.');
@@ -168,7 +169,7 @@ export function setSiteOverseer(input: World, siteId: string, personId: string |
 
 /** Send soldiers to a place, or call them home. A garrison costs to keep. */
 export function setGarrison(input: World, siteId: string, garrison: number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const s = w.places?.sites[siteId];
   if (!s || s.holder !== w.playerHouseId) throw new Error('Not ours.');
   s.garrison = clamp(Math.round(garrison), 100, 8000);

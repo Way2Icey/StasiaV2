@@ -18,6 +18,7 @@ import { addGlory } from './ambitions';
 import { award, tally } from './careers';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, dateParts, type GameDate } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -112,7 +113,7 @@ export function cannotCallTourney(world: World): string | null {
 
 /** The Highroy calls a tourney: the house's best, and anyone young enough to be foolish, in a bracket of eight. */
 export function callTourney(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   const why = cannotCallTourney(w);
   if (why) throw new Error(why);
@@ -280,7 +281,7 @@ function fightChallenge(w: World, rng: Rng, c: Challenge, sanctioned: boolean): 
 }
 
 export function answerChallenge(input: World, id: string, allow: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   const c = w.grounds.challenges.find((x) => x.id === id);
   if (!c) throw new Error('That quarrel has passed');

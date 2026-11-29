@@ -23,6 +23,7 @@ import { CULTURES } from '../data/cultures';
 import { SHIP_ADJECTIVES, SHIP_NOUNS } from '../data/ships';
 import type { SpeciesId, World } from './types';
 import type { Faction } from './lanes';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -169,7 +170,7 @@ export function replenish(world: World, rng: Rng, f: Faction): void {
 // ---------------------------------------------------------------- the Highroy's hand
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const rng = new Rng(w.rng);
   fn(w, rng);
   w.rng = rng.state;

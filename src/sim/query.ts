@@ -1,6 +1,7 @@
 // Read-only questions about the world, shared by the UI and later systems.
 import { ageOf } from './characters';
 import { displayName } from './names';
+import { perStep } from './stepcache';
 import type { Character, Family, Planet, Quarter, Sector, World } from './types';
 
 export function alive(world: World): Character[] {
@@ -13,7 +14,26 @@ export function ruler(world: World, houseId: string): Character | undefined {
 }
 
 export function seatHolder(world: World, houseId: string, seat: Character['seat']): Character | undefined {
-  return alive(world).find((c) => c.houseId === houseId && c.seat === seat);
+  // Asked thousands of times a turn: walk the people once, without building a list, and stop at the first.
+  const cs = world.characters;
+  for (const id in cs) { const c = cs[id]!; if (c.seat === seat && c.houseId === houseId && c.alive) return c; }
+  return undefined;
+}
+
+/**
+ * Who holds a seat, from an index made once per step of the clock. For judgements that can bear being a turn
+ * behind (a grudge over a seat, the Elder's steadying hand): a seat filled mid-step counts from the next.
+ * Outside a step it is the same as seatHolder.
+ */
+export function seatHolderSoon(world: World, houseId: string, seat: Character['seat']): Character | undefined {
+  const idx = perStep('seats', () => {
+    const m = new Map<string, Character>();
+    for (const id in world.characters) { const c = world.characters[id]!; if (c.alive && c.seat && !m.has(`${c.houseId}|${c.seat}`)) m.set(`${c.houseId}|${c.seat}`, c); }
+    return m;
+  });
+  const c = idx.get(`${houseId}|${seat}`);
+  if (!c) return undefined;
+  return c.alive && c.seat === seat && c.houseId === houseId ? c : seatHolder(world, houseId, seat);
 }
 
 export function isCommoner(f: Family): boolean {

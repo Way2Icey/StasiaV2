@@ -7,6 +7,7 @@ import { seatHolder } from './query';
 import { reporterOf } from './reports';
 import { MISSION_LABEL, OUTCOME_LABEL, describeJob } from './missions';
 import type { CouncilSeat, World } from './types';
+import { copyWorld } from './copy';
 
 export type BriefKind = 'concern' | 'petition' | 'mission' | 'request' | 'word' | 'checkin' | 'report' | 'task';
 
@@ -141,14 +142,14 @@ export function briefDone(w: World, id: string, approved: string, summary: strin
 
 /** Send them away: the briefing is closed. */
 export function dismissBriefing(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   if (w.briefings) w.briefings.queue = w.briefings.queue.filter((b) => b.id !== id);
   return w;
 }
 
 /** Send several away at once: the reports read back together. */
 export function dismissBriefings(input: World, ids: string[]): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   if (w.briefings) w.briefings.queue = w.briefings.queue.filter((b) => !ids.includes(b.id));
   return w;
 }

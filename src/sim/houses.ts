@@ -18,6 +18,7 @@ import { renownOf } from './renown';
 import { displayName } from './names';
 import { absoluteCycle, CYCLES_PER_YEAR, type GameDate } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -218,7 +219,7 @@ export function privilegeOf(world: World, h: string): 'privilege' | 'censure' | 
 // ---------------------------------------------------------------- the Highroy's hand
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureRealm(w);
   const rng = new Rng(w.rng);
   fn(w, rng);

@@ -23,6 +23,7 @@ import {
   SOLDIERS_PER_PROVISION, CREW_PER_PROVISION, FUEL_PER_LANE, GREAT_FUEL_PER_LANE, STATION_FUEL_SHARE, REALLOY_SOLDIERS_PER_NAVISIUM, CAIGE_NAVISIUM,
 } from '../data/economy';
 import type { Approach, Character, HouseEconomy, LedgerLine, MissionKind, Sector, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const round = (v: number) => Math.round(v);
@@ -128,10 +129,17 @@ export function phaseLedger(world: World, houseId: string): LedgerLine[] {
   const pay = PAY_SCALE[world.economy?.payScale ?? 'fair'];
   // A house's people are paid like the servants of a house of its station.
   const mult = houseId === world.playerHouseId ? pay.mult * (1 + (standingMult(world, houseId) - 1) * 0.5) : 1 + (standingMult(world, houseId) - 1) * 0.2;
-  const seats = alive(world).filter((c) => c.houseId === houseId && c.seat && c.seat !== 'highroy').length;
+  // Council seats and knights, counted in one pass over the people.
+  let seats = 0;
+  const knights: Character[] = [];
+  for (const id in world.characters) {
+    const c = world.characters[id]!;
+    if (c.houseId !== houseId || !c.alive) continue;
+    if (c.seat && c.seat !== 'highroy') seats++;
+    if (c.tier === 'full' && (c.role === 'Knight' || c.flags.some((f) => f.id === 'knighted')) && !c.flags.some((f) => f.id === 'retired')) knights.push(c);
+  }
   if (seats) lines.push({ resource: 'othes', amount: -Math.round(seats * STIPEND * mult), label: `Council stipends (${seats})`, kind: 'stipend' });
   // Knights are paid by their fame; the blooded get an allowance.
-  const knights = alive(world).filter((c) => c.houseId === houseId && c.tier === 'full' && (c.role === 'Knight' || c.flags.some((f) => f.id === 'knighted')) && !c.flags.some((f) => f.id === 'retired'));
   if (knights.length) lines.push({ resource: 'othes', amount: -Math.round(knights.reduce((n, k) => n + stipendOf(world, k), 0) * mult), label: `Knights' stipends (${knights.length})`, kind: 'stipend' });
   const blooded = Object.entries(world.ladder?.of ?? {}).filter(([id, r]) => r.stage === 'blooded' && world.characters[id]?.houseId === houseId).length;
   if (blooded) lines.push({ resource: 'othes', amount: -Math.round(blooded * 8 * mult), label: `Allowances for the blooded (${blooded})`, kind: 'stipend' });
@@ -265,7 +273,7 @@ export function fameOf(world: World, c: Character): number {
 }
 
 export function setPayScale(input: World, scale: 'meagre' | 'fair' | 'generous'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   w.economy.payScale = scale;
   return w;
 }
@@ -376,14 +384,14 @@ export function tradeInPlace(world: World, houseId: string, g: Good, qty: number
 }
 
 export function trade(input: World, houseId: string, g: Good, qty: number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const err = tradeInPlace(w, houseId, g, qty);
   if (err) throw new Error(err);
   return w;
 }
 
 export function setTax(input: World, houseId: string, tax: HouseEconomy['tax']): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   econ(w, houseId).tax = tax;
   return w;
 }
@@ -594,7 +602,7 @@ export function ransomValue(world: World, c: Character): number {
 
 /** We hold someone: ask their house to pay. They answer at once. */
 export function demandRansom(input: World, captiveId: string, rng0?: Rng): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const cap = world.captives[captiveId];
   const c = world.characters[captiveId];
   if (!cap || !c || cap.ransom) return world;
@@ -644,7 +652,7 @@ export function rivalDemandsRansom(world: World, captiveId: string): void {
 
 /** Our answer to a demand for one of ours. */
 export function answerRansom(input: World, captiveId: string, pay: boolean): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const cap = world.captives[captiveId];
   const c = world.characters[captiveId];
   if (!cap || !c || cap.ransom?.status !== 'open') return world;

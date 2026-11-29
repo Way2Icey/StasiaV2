@@ -8,6 +8,7 @@ import type { World } from './types';
 import { cannotHoldFestival, festivalCost, shiftCredibility } from './standing';
 import { isOurChair, shiftLegitimacy } from './chair';
 import { econ, heldSectors, record } from './economy';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -52,7 +53,7 @@ export function cannotFund(world: World): string | null {
 }
 /** Better provisions, better kit, better ships to the field: a real edge. */
 export function fundBid(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureTreasury(w);
   const why = cannotFund(w);
   if (why) throw new Error(why);
@@ -75,7 +76,7 @@ export function cannotBribe(world: World): string | null {
 }
 /** A purse for the right clerk: we are drawn for the next Crucible. It may come out. */
 export function bribeDraw(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureTreasury(w);
   const why = cannotBribe(w);
   if (why) throw new Error(why);
@@ -104,7 +105,7 @@ export function cannotStartWork(world: World, id: WorkId): string | null {
   return null;
 }
 export function startWork(input: World, id: WorkId): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureTreasury(w);
   const why = cannotStartWork(w, id);
   if (why) throw new Error(why);
@@ -143,7 +144,7 @@ export function advanceTreasury(world: World, phaseTurned: boolean): void {
 
 /** Once a year: a festival for the Realm. Unrest falls, the court is glad of it, and the chair is seen to be generous. */
 export function holdFestival(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotHoldFestival(w);
   if (why) throw new Error(why);
   const P = w.playerHouseId;

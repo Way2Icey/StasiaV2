@@ -14,6 +14,7 @@ import { laneBetween, launch, placeName } from './lanes';
 import { shockMult, crashOn } from './arcs_economy';
 import { addCycles, type GameDate } from './time';
 import type { World } from './types';
+import { copyWorld } from './copy';
 
 const round = (n: number) => Math.round(n);
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -555,7 +556,7 @@ export function bestSell(world: World, houseId: string, g: Good): number {
 // ---------------------------------------------------------------- orders by hand
 
 export function placeOrder(input: World, o: { side: 'sell' | 'buy'; good: Good; qty: number; region: string; limit: number }, houseId = input.playerHouseId): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const rng = new RngCtor(w.rng);
   const ex = ensureExchange(w);
   const qty = Math.floor(o.qty);
@@ -581,7 +582,7 @@ export function placeOrder(input: World, o: { side: 'sell' | 'buy'; good: Good; 
 }
 
 export function cancelOrder(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const ex = ensureExchange(w);
   const o = ex.orders.find((x) => x.id === id);
   if (!o) return w;
@@ -591,7 +592,7 @@ export function cancelOrder(input: World, id: string): World {
 }
 
 export function setPolicy(input: World, g: Good, p: Partial<Policy>): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const ex = ensureExchange(w);
   ex.policy[g] = { ...ex.policy[g], ...p };
   if (p.keep === undefined && 'keep' in p) delete ex.policy[g].keep;

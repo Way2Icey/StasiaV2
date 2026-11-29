@@ -40,6 +40,7 @@ import { foundHouse, openWilds } from './archon';
 import { SPECIES } from '../data/species';
 import { CULTURES } from '../data/cultures';
 import type { Character, Planet, SpeciesId, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const rnd = (v: number) => Math.round(v) + 0;
@@ -456,7 +457,7 @@ export function cannotDeclare(w: World, target: string, rung: Rung): string | nu
 export function declareWar(input: World, target: string, goal: WarGoal, rung: Rung): World {
   const why = cannotDeclare(input, target, rung);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   const rng = new Rng(w.rng);
   const breaking = w.war?.liege[P] === target;
@@ -492,7 +493,7 @@ function callAllies(w: World, war: War, side: 'attackers' | 'defenders', rng: Rn
 
 /** Put one of our formations on a front, or bring it home. */
 export function assignFormation(input: World, formationId: string, frontId: string | null): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const f = w.war?.formations[formationId];
   if (!f || f.houseId !== w.playerHouseId) throw new Error('Not ours.');
   if (frontId && !activeWars(w).some((x) => x.fronts.some((fr) => fr.id === frontId && !fr.ended))) throw new Error('No such front.');
@@ -502,7 +503,7 @@ export function assignFormation(input: World, formationId: string, frontId: stri
 
 /** Attach or detach a knight from one of our formations. */
 export function setKnight(input: World, formationId: string, knightId: string, on: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const f = w.war?.formations[formationId];
   if (!f || f.houseId !== w.playerHouseId) throw new Error('Not ours.');
   for (const o of Object.values(w.war!.formations)) o.knights = o.knights.filter((k) => k !== knightId);
@@ -511,7 +512,7 @@ export function setKnight(input: World, formationId: string, knightId: string, o
 }
 
 export function setCommander(input: World, formationId: string, personId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const f = w.war?.formations[formationId];
   if (!f || f.houseId !== w.playerHouseId) throw new Error('Not ours.');
   const c = w.characters[personId];
@@ -536,7 +537,7 @@ export function cannotJoin(w: World, warId: string, side: 'attackers' | 'defende
 export function joinWar(input: World, warId: string, side: 'attackers' | 'defenders'): World {
   const why = cannotJoin(input, warId, side);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = w.war!.wars.find((x) => x.id === warId)!;
   const P = w.playerHouseId;
   (side === 'attackers' ? war.attackers : war.defenders).push(P);
@@ -1139,7 +1140,7 @@ export function peaceOdds(w: World, war: War, offer: 'white' | 'yield'): number 
 
 /** Offer peace: an even peace, or yield and give them their terms. */
 export function offerPeace(input: World, warId: string, offer: 'white' | 'yield'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = w.war?.wars.find((x) => x.id === warId && x.status === 'active');
   const P = w.playerHouseId;
   if (!war || !sideOf(war, P)) throw new Error('Not our war.');
@@ -1164,7 +1165,7 @@ export function offerPeace(input: World, warId: string, offer: 'white' | 'yield'
 
 /** Step up from clashes to declared war. */
 export function escalate(input: World, warId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = w.war?.wars.find((x) => x.id === warId && x.status === 'active');
   if (!war || war.attacker !== w.playerHouseId || war.rung !== 'clashes') throw new Error('Only our own clashes can be made a war.');
   escalateWar(w, new Rng(w.rng), war);
@@ -1232,7 +1233,7 @@ export function cannotFound(w: World, personId: string, wildId: string): string 
 export function grantFounding(input: World, personId: string, wildId: string): World {
   const why = cannotFound(input, personId, wildId);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   const rng = new Rng(w.rng);
   const c = w.characters[personId]!;

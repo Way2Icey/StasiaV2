@@ -14,6 +14,7 @@ import { displayName } from './names';
 import { ensurePlaces, grievedSites, outpostFor, siteDefence, sitesOf, transferSite, type Site } from './places';
 import { absoluteCycle, CYCLES_PER_ORBIT, CYCLES_PER_PHASE } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const str = (c: Ctx, k: string) => String(c.arc?.data?.[k] ?? c.memo?.[k] ?? '');
@@ -68,7 +69,7 @@ function resolveAssault(w: World, rng: Rng, attacker: string, s: Site, ships: Ca
 }
 
 export function assaultSite(input: World, siteId: string, shipIds: string[]): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotAssault(w, siteId, shipIds);
   if (why) throw new Error(why);
   const rng = new Rng(w.rng);
@@ -94,7 +95,7 @@ export function cannotClaim(w: World, wildId: string): string | null {
 }
 
 export function claimWild(input: World, wildId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotClaim(w, wildId);
   if (why) throw new Error(why);
   const P = w.playerHouseId;
@@ -117,7 +118,7 @@ export function cannotSettle(w: World, siteId: string): string | null {
 
 /** An outpost becomes a world of the house: people settle, and it is governed like the rest. */
 export function settleOutpost(input: World, siteId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotSettle(w, siteId);
   if (why) throw new Error(why);
   const P = w.playerHouseId;
@@ -151,7 +152,7 @@ export function cannotExplore(w: World, siteId: string, personId: string): strin
 }
 
 export function sendExpedition(input: World, siteId: string, personId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotExplore(w, siteId, personId);
   if (why) throw new Error(why);
   record(w, w.playerHouseId, { resource: 'othes', amount: -3000, label: `An expedition to ${w.places!.sites[siteId]!.name}`, kind: 'mission' });

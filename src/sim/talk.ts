@@ -22,6 +22,7 @@ import { AIM_LABEL } from './houses';
 import { CANON_HOUSES, TOPIC_ENDS, TOPIC_LABEL, TOPICS, type Topic } from '../data/canon';
 import { TRAITS_BY_ID } from '../data/traits';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type TalkAim = 'warm' | 'sound' | 'sway';
 export const AIM_TEXT: Record<TalkAim, string> = { warm: 'Win them over', sound: 'Sound them out', sway: 'Win their house' };
@@ -139,7 +140,7 @@ export function aimsFor(w: World, id: string): TalkAim[] {
 }
 
 export function openTalk(input: World, id: string, aim: TalkAim): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotTalk(w, id);
   if (why) throw new Error(why);
   if (!aimsFor(w, id).includes(aim)) throw new Error('Not with them');
@@ -161,7 +162,7 @@ export function openTalk(input: World, id: string, aim: TalkAim): World {
 
 /** Say one of the lines on offer. After the third, the audience ends and its effects land. */
 export function say(input: World, lineId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const t = w.talk;
   if (!t || t.done) throw new Error('No audience');
   const line = t.options.find((x) => x.id === lineId);
@@ -189,7 +190,7 @@ export function say(input: World, lineId: string): World {
 
 /** Get up and leave early. They notice. */
 export function leaveTalk(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const t = w.talk;
   if (!t) return w;
   if (t.done) { delete w.talk; return w; }
@@ -405,7 +406,7 @@ export function advanceTalkRequests(w: World, rng: Rng, phaseTurned: boolean): v
 export function receiveRequest(input: World, requestId: string, aim: TalkAim): World {
   const r = (input.talkRequests ?? []).find((x) => x.id === requestId);
   if (!r) throw new Error('They have gone');
-  const pre = structuredClone(input);
+  const pre = copyWorld(input);
   pre.talkRequests = (pre.talkRequests ?? []).filter((x) => x.id !== requestId);
   if (pre.talks?.[r.personId]) pre.talks[r.personId]!.last = { year: 0, cycle: 0 };
   const w = openTalk(pre, r.personId, aim);
@@ -414,7 +415,7 @@ export function receiveRequest(input: World, requestId: string, aim: TalkAim): W
 }
 
 export function turnAway(input: World, requestId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const r = (w.talkRequests ?? []).find((x) => x.id === requestId);
   if (!r) return w;
   w.talkRequests = (w.talkRequests ?? []).filter((x) => x.id !== requestId);

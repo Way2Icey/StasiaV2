@@ -11,6 +11,7 @@ import { ageOf } from './characters';
 import { SPECIES } from '../data/species';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, type GameDate } from './time';
 import type { World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -201,7 +202,7 @@ export function quoteFor(world: World, lender: string, amount: number, orbits: n
 }
 
 export function borrow(input: World, lender: string, amount: number, orbits: number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureLoans(w);
   const q = quoteFor(w, lender, amount, orbits);
   if ('no' in q) throw new Error(q.no);
@@ -211,7 +212,7 @@ export function borrow(input: World, lender: string, amount: number, orbits: num
 }
 
 export function answerAsk(input: World, askId: string, yes: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureLoans(w);
   const a = w.loans.asks.find((x) => x.id === askId);
   if (!a) return w;
@@ -229,7 +230,7 @@ export function answerAsk(input: World, askId: string, yes: boolean): World {
 }
 
 export function repay(input: World, loanId: string, amount: number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const l = w.loans.loans[loanId];
   if (!l || l.borrower !== w.playerHouseId) return w;
   const pay = Math.max(0, Math.min(amount, l.owed, econ(w, l.borrower).stock.othes));
@@ -238,7 +239,7 @@ export function repay(input: World, loanId: string, amount: number): World {
 }
 
 export function setAutopay(input: World, loanId: string, on: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const l = w.loans.loans[loanId];
   if (l) l.autopay = on;
   return w;
@@ -246,7 +247,7 @@ export function setAutopay(input: World, loanId: string, on: boolean): World {
 
 /** The lender's choice when a debt runs past its day. */
 export function settleDefault(input: World, loanId: string, how: 'seize' | 'forgive' | 'extend'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const l = w.loans.loans[loanId];
   if (!l || l.lender !== w.playerHouseId || !l.overdue) return w;
   settleLoanInPlace(w, l, how);

@@ -14,6 +14,7 @@ import { atWarWith, networkIn } from './networks';
 import { ESTATE_SITES, quarterKind, SITE_KIND_LABEL, type SiteKind } from '../data/sites';
 import { QUARTER_ECONOMY, RESOURCE_LABEL, type Resource } from '../data/economy';
 import type { World } from './types';
+import { copyWorld } from './copy';
 
 export interface Site {
   id: string;
@@ -107,7 +108,7 @@ export function cannotStrike(w: World, siteId: string, kind: StrikeKind): string
 export function strikeSite(input: World, siteId: string, kind: StrikeKind): World {
   const why = cannotStrike(input, siteId, kind);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const rng = new Rng(w.rng);
   const P = w.playerHouseId;
   const h = siteHouse(w, siteId);

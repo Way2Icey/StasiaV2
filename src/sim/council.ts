@@ -24,6 +24,7 @@ import { SPECIES } from '../data/species';
 import type {
   Character, CouncilSeat, Court, MissionKind, Petition, Standing, StatId, TaskAssignment, World,
 } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -249,7 +250,7 @@ export function ensureCouncil(world: World): void {
 export function assignTask(input: World, houseId: string, seat: CouncilSeat, task: string, target?: string): World {
   const def = TASKS_BY_ID[task];
   if (!def || def.seat !== seat) throw new Error('That task does not belong to that seat.');
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const court = world.courts[houseId]!;
   if (def.target && !target) {
     target = def.target === 'house'
@@ -266,7 +267,7 @@ export function swearOath(input: World, houseId: string, oathId: string, target?
   const def = OATHS_BY_ID[oathId];
   if (!def) throw new Error('No such oath.');
   if (def.target === 'house' && (!target || !input.houses[target] || target === houseId)) throw new Error('Choose a house.');
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   swearInPlace(world, houseId, oathId, target);
   return world;
 }
@@ -291,13 +292,13 @@ export function swearInPlace(world: World, houseId: string, oathId: string, targ
 }
 
 export function abandonOath(input: World, houseId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   closeOath(world, houseId, 'abandoned');
   return world;
 }
 
 export function dismissPetition(input: World, houseId: string, petitionId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const court = world.courts[houseId]!;
   const p = court.petitions.find((x) => x.id === petitionId);
   court.petitions = court.petitions.filter((x) => x.id !== petitionId);
@@ -375,6 +376,14 @@ function closeOath(world: World, houseId: string, result: 'kept' | 'broken' | 'a
 // ---------------------------------------------------------------- each turn
 
 export function advanceCouncil(world: World, rng: Rng, phaseTurned: boolean, orbitTurned: boolean): void {
+  // Who sits where, gathered once for every house (each hit is checked before use; a seat found empty stays
+  // empty for the rest of this turn's council business).
+  const seated = new Map<string, Character>();
+  for (const id in world.characters) { const c = world.characters[id]!; if (c.alive && c.seat && !seated.has(`${c.houseId}|${c.seat}`)) seated.set(`${c.houseId}|${c.seat}`, c); }
+  const holder = (h: string, seat: CouncilSeat): Character | undefined => {
+    const c = seated.get(`${h}|${seat}`);
+    return !c ? undefined : c.alive && c.seat === seat && c.houseId === h ? c : seatHolder(world, h, seat);
+  };
   for (const houseId of Object.keys(world.houses)) {
     const court = world.courts[houseId];
     if (!court) continue;
@@ -382,7 +391,7 @@ export function advanceCouncil(world: World, rng: Rng, phaseTurned: boolean, orb
     // Nobles at court help the council along; with the Highroy away it drifts a little.
     const courtFactor = (1 + courtTotals(world, houseId).tasks) * (highroyAway(world, houseId) ? regencyFactor(world, houseId) : 1) * elderFactor(world, houseId);
     for (const [seat, a] of Object.entries(court.tasks) as [CouncilSeat, TaskAssignment][]) {
-      const c = seatHolder(world, houseId, seat);
+      const c = holder(houseId, seat);
       const def = TASKS_BY_ID[a.task];
       if (!c || !def) continue;
       if (c.flags.some((f) => f.id === 'captive' || f.id === 'missing')) continue;

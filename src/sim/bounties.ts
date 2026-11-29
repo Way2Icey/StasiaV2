@@ -21,6 +21,7 @@ import { imprison } from './holdings';
 import { CULTURES } from '../data/cultures';
 import { addMark, bountyAccount, type Account } from './details';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type Terms = 'alive' | 'dead' | 'either';
 export const TERMS_LABEL: Record<Terms, string> = { alive: 'Alive', dead: 'Dead', either: 'Dead or alive' };
@@ -197,7 +198,7 @@ function post(w: World, b: Omit<Bounty, 'id' | 'posted' | 'expires' | 'status' |
 
 /** The Highroy puts a price on someone. The purse and the tithe are paid now. */
 export function placeBounty(input: World, t: BountyTarget, reward: number, terms: Terms, open: boolean, reason = 'by order of the Highroy'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureBounties(w);
   const why = cannotPlace(w, t, reward);
   if (why) throw new Error(why);
@@ -219,7 +220,7 @@ export function placeBounty(input: World, t: BountyTarget, reward: number, terms
 
 /** Take a price back down. The tithe is gone; the purse comes back if no one has gone after it yet. */
 export function withdrawBounty(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const b = ensureBounties(w).list.find((x) => x.id === id);
   if (!b || b.poster.kind !== 'house' || b.poster.houseId !== w.playerHouseId) throw new Error('Not ours to take down');
   if (b.status !== 'open') throw new Error(b.status === 'hunted' ? 'A hunter is already on it' : 'It is already over');
@@ -232,7 +233,7 @@ export function withdrawBounty(input: World, id: string): World {
 /** Buy off a price on one of ours: the brokers close it for the purse and half again. */
 export const buyOffCost = (b: Bounty) => Math.round(b.reward * 1.5 / 50) * 50;
 export function buyOff(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const b = ensureBounties(w).list.find((x) => x.id === id);
   const P = w.playerHouseId;
   if (!b || !isLive(b) || b.target.kind !== 'person' || w.characters[b.target.id]?.houseId !== P) throw new Error('Nothing to buy off');
@@ -262,7 +263,7 @@ export function cannotClaim(w: World, id: string, personId: string): string | nu
 
 /** Send one of ours after a price on the board, for the coin and the name. */
 export function claimBounty(input: World, id: string, personId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureBounties(w);
   const why = cannotClaim(w, id, personId);
   if (why) throw new Error(why);
@@ -540,7 +541,7 @@ export function cannotRetain(w: World, id: string): string | null {
 
 /** Sign a hunter to the house: they take our prices first, go where we send them, and stand by our people. */
 export function retainHunter(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureBounties(w);
   const why = cannotRetain(w, id);
   if (why) throw new Error(why);
@@ -554,7 +555,7 @@ export function retainHunter(input: World, id: string): World {
 }
 
 export function dismissHunter(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const h = ensureBounties(w).hunters[id];
   if (!h || h.retainedBy !== w.playerHouseId) throw new Error('Not ours');
   h.retainedBy = undefined;
@@ -565,7 +566,7 @@ export function dismissHunter(input: World, id: string): World {
 
 /** Send a retained hunter straight at someone: no board, no brokers, no tithe. The purse is theirs if they bring it off. */
 export function sendRetained(input: World, hunterId: string, t: BountyTarget, reward: number, terms: Terms): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureBounties(w);
   const h = w.bounties!.hunters[hunterId];
   const P = w.playerHouseId;

@@ -20,6 +20,7 @@ import type { Character, World } from './types';
 
 export { HULL_TYPES, mixFor, type HullType } from '../data/hulls';
 import { HULL_TYPES, mixFor, type HullType } from '../data/hulls';
+import { copyWorld } from './copy';
 export const HULL_LABEL: Record<HullType, string> = { cruiser: 'Cruiser', destroyer: 'Destroyer', gunship: 'Gunship', fighter: 'Fighter' };
 export const HULL_NOTE: Record<HullType, string> = {
   cruiser: 'A house cruiser kept for envoys and the Spymaster\'s people: staterooms, a quiet signals deck, and guns enough to be left alone.',
@@ -361,7 +362,7 @@ export function ensureRegisterNow(w: World): void {
 /** For tests and the UI: the world with its register drawn up. */
 export function registerNow(input: World): World {
   if (input.register) return input;
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureRegisterNow(w);
   return w;
 }

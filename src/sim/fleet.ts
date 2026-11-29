@@ -16,6 +16,7 @@ import { addGlory } from './ambitions';
 import { ensureBrig, type Module } from './holdings';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, type GameDate } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const H = (w: World, id: string) => `House ${w.houses[id]?.name ?? id}`;
@@ -243,7 +244,7 @@ export function mainPortOf(world: World, houseId: string): string { return capit
 // ---------------------------------------------------------------- actions
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureFleet(w);
   const rng = new Rng(w.rng);
   fn(w, rng);

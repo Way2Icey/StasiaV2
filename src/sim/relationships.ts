@@ -15,6 +15,8 @@ import { ambassadorsAt } from './embassies';
 import { absoluteCycle, type GameDate } from './time';
 import type { Character, World } from './types';
 
+const r2 = (x: number) => Math.round(x * 100) / 100 || 0;
+
 export type Bond =
   | 'friend' | 'rival' | 'sworn' | 'lover' | 'spouse' | 'mentor' | 'pupil' | 'captor' | 'captive'
   | 'creditor' | 'debtor' | 'feud' | 'guardian' | 'ward';
@@ -131,8 +133,9 @@ export function shiftOpinion(world: World, a: string, b: string, by: number, rea
   const t = bars(tie(world, a, b));
   const was = t.opinion;
   const tierWas = [tierOf(t.like, LIKE_TIERS), tierOf(t.dislike, DISLIKE_TIERS)];
-  if (by > 0) { t.like = clamp(t.like + by, 0, 100); t.dislike = clamp(t.dislike - by * 0.2, 0, 100); }
-  else { t.dislike = clamp(t.dislike - by, 0, 100); t.like = clamp(t.like + by * 0.2, 0, 100); }
+  // Kept to two places: the feelings move in steps of a fifth or more, and long decimals only weigh the save.
+  if (by > 0) { t.like = r2(clamp(t.like + by, 0, 100)); t.dislike = r2(clamp(t.dislike - by * 0.2, 0, 100)); }
+  else { t.dislike = r2(clamp(t.dislike - by, 0, 100)); t.like = r2(clamp(t.like + by * 0.2, 0, 100)); }
   t.opinion = clamp(Math.round(t.like - t.dislike), -100, 100) || 0;
   noteTier(world, a, b, tierWas, [tierOf(t.like, LIKE_TIERS), tierOf(t.dislike, DISLIKE_TIERS)]);
   const d = Math.round(t.opinion - was) || Math.sign(by);
@@ -357,8 +360,8 @@ export function advanceRelationships(world: World, rng: Rng, phaseTurned: boolea
     if (!world.characters[id]?.alive) continue;
     for (const [o, t] of Object.entries(row)) {
       const x = bars(t);
-      x.like = Math.max(0, x.like - 0.25);
-      x.dislike = Math.max(0, x.dislike - 0.15);
+      x.like = r2(Math.max(0, x.like - 0.25));
+      x.dislike = r2(Math.max(0, x.dislike - 0.15));
       x.opinion = clamp(Math.round(x.like - x.dislike), -100, 100) || 0;
       if (!t.bond && x.like < 0.5 && x.dislike < 0.5) delete row[o];
     }

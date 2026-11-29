@@ -1,8 +1,8 @@
 // The court at home: nobles who stay give the house something, and what they
 // give depends on who they are to the Highroy. Send them out and it is lost.
+import { perStep } from './stepcache';
 import type { Rng } from './rng';
 import { ageOf } from './characters';
-import { alive } from './query';
 import { retinue, shiftMood } from './mood';
 import { SPECIES } from '../data/species';
 import type { Character, World } from './types';
@@ -32,8 +32,10 @@ export function isAway(world: World, id: string): boolean {
 
 /** Everyone out on a mission, reckoned once per cycle (and again whenever a mission is added). */
 let awayCache: { missions: object; key: string; ids: Set<string> } | null = null;
+/** A mission was added: who is away must be reckoned again. */
+export function missionsChanged(): void { awayCache = null; }
 function onMission(world: World): Set<string> {
-  const key = `${world.date.year}/${world.date.cycle}/${Object.keys(world.missions).length}`;
+  const key = `${world.date.year}/${world.date.cycle}`;
   if (awayCache && awayCache.missions === world.missions && awayCache.key === key) return awayCache.ids;
   const ids = new Set<string>();
   for (const m of Object.values(world.missions)) {
@@ -61,12 +63,16 @@ function placeOf(world: World, c: Character): Omit<CourtPlace, 'character' | 'ho
 
 /** Everyone who can add to the court, home or away. Council and knights have their own duties. */
 export function courtOf(world: World, houseId: string): CourtPlace[] {
-  return alive(world)
-    .filter((c) => c.houseId === houseId && c.tier === 'full' && !c.seat && c.role !== 'Knight' && (c.role === 'Heir' || ageOf(c, world.date) >= SPECIES[c.species].adulthood))
-    .flatMap((c) => {
-      const p = placeOf(world, c);
-      return p ? [{ ...p, character: c, home: !isAway(world, c.id) }] : [];
-    });
+  const out: CourtPlace[] = [];
+  const cs = world.characters;
+  for (const id in cs) {
+    const c = cs[id]!;
+    if (c.houseId !== houseId || !c.alive || c.tier !== 'full' || c.seat || c.role === 'Knight') continue;
+    if (c.role !== 'Heir' && ageOf(c, world.date) < SPECIES[c.species].adulthood) continue;
+    const p = placeOf(world, c);
+    if (p) out.push({ ...p, character: c, home: !isAway(world, c.id) });
+  }
+  return out;
 }
 
 export interface CourtTotals {
@@ -79,6 +85,10 @@ export interface CourtTotals {
 }
 
 export function courtTotals(world: World, houseId: string): CourtTotals {
+  // Asked by every ledger and the council many times a step; who is at court does not move within one.
+  return perStep(`court:${houseId}`, () => courtTotalsNow(world, houseId));
+}
+function courtTotalsNow(world: World, houseId: string): CourtTotals {
   const t: CourtTotals = { income: 0, tasks: 0, mood: 0, respectChance: 0, presentFamilies: [] };
   for (const p of courtOf(world, houseId)) {
     if (!p.home) continue;

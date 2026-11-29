@@ -17,6 +17,7 @@ import { kill } from './death';
 import { shiftBoth, shiftOpinion } from './relationships';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, type GameDate } from './time';
 import type { Caige, Captive, Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -357,7 +358,7 @@ export function stabilityWord(s: number): string {
 // ---------------------------------------------------------------- player actions (pure)
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureHoldings(w);
   const rng = new Rng(w.rng);
   fn(w, rng);

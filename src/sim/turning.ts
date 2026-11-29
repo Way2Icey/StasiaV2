@@ -28,6 +28,7 @@ import { shipLog } from './fleet';
 import { advanceNetworks } from './networks';
 import { advanceSabotage } from './sabotage';
 import type { Captive, Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type Method = 'talk' | 'press' | 'break';
 export const METHOD_LABEL: Record<Method, string> = { talk: 'Talk to them', press: 'Press them', break: 'The pulse cage' };
@@ -88,7 +89,7 @@ export function cannotQuestion(w: World, id: string): string | null {
 
 /** One session in the cells. Wears their resolve down; past each threshold they give something up. */
 export function questionCaptive(input: World, id: string, method: Method): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotQuestion(w, id);
   if (why) throw new Error(why);
   const rng = new Rng(w.rng);
@@ -216,7 +217,7 @@ export function turnOdds(w: World, id: string): number {
 
 /** Turn them: keep them as our agent, or send them home to work for us from inside. */
 export function turnCaptive(input: World, id: string, how: 'serve' | 'home'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotTurn(w, id);
   if (why) throw new Error(why);
   const rng = new Rng(w.rng);
@@ -250,7 +251,7 @@ export function activeAgents(w: World): DoubleAgent[] {
 /** Ask a double agent for something big: a station's gate left open, or the house's purse. It burns them faster. */
 export type Ask = 'gate' | 'purse';
 export function askAgent(input: World, personId: string, ask: Ask): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const a = activeAgents(w).find((x) => x.personId === personId);
   if (!a) throw new Error('No such agent');
   if ((a.asked ?? 0) >= 2) throw new Error('They will not risk it again');
@@ -336,7 +337,7 @@ export function cannotStrike(w: World, intelId: string, shipIds: string[]): stri
 
 /** A strike on a station, without a declared war: in, take what can be carried, wreck what cannot, out. Deniable, unless it is not. */
 export function strikeSite(input: World, intelId: string, shipIds: string[]): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotStrike(w, intelId, shipIds);
   if (why) throw new Error(why);
   const rng = new Rng(w.rng);
@@ -375,7 +376,7 @@ export function strikeSite(input: World, intelId: string, shipIds: string[]): Wo
 
 /** Blackmail with a secret: they pay, or we tell. */
 export function blackmail(input: World, intelId: string, how: 'pay' | 'ruin'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const it = w.intel?.items.find((x) => x.id === intelId);
   if (!it || it.used || it.kind !== 'secret' || !it.personId) throw new Error('Nothing to use');
   const p = w.characters[it.personId];

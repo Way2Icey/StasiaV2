@@ -85,10 +85,12 @@ function births(world: World, rng: Rng, houseId: string) {
     annal(world, houseId, `House ${house.name} celebrates: a ${sex.toLowerCase()}, ${c.name.given}, born to the Highroy ${shortName(ruler.name)}.`, true, [c.id, ruler.id]);
     return;
   }
-  // Noble families.
+  // Noble families. The living of the house, by family, gathered once (a newborn is never a parent the same turn).
+  const byFamily = new Map<string, Character[]>();
+  for (const c of alive(world)) if (c.houseId === houseId || world.families[c.familyId]?.houseId === houseId) { const l = byFamily.get(c.familyId); if (l) l.push(c); else byFamily.set(c.familyId, [c]); }
   for (const fam of Object.values(world.families)) {
     if (fam.houseId !== houseId || fam.ruling || fam.id.includes(':commoner-')) continue;
-    const adults = alive(world).filter((c) => c.familyId === fam.id && fertile(world, c));
+    const adults = (byFamily.get(fam.id) ?? []).filter((c) => fertile(world, c));
     if (!adults.some((c) => c.sex === 'f') || !adults.some((c) => c.sex === 'm')) continue;
     if (!rng.chance(0.012)) continue;
     const c = bear(world, rng, fam, adults, 'Child');

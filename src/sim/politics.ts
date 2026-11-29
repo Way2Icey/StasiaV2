@@ -5,6 +5,7 @@ import { shiftRelation } from './relations';
 import { shortName } from './names';
 import { absoluteCycle } from './time';
 import type { Character, Stance, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -40,7 +41,7 @@ export function ensurePolitics(world: World): void {
 }
 
 export function appointEnvoy(input: World, houseId: string, id: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const c = world.characters[id];
   if (!c || c.houseId !== houseId) throw new Error('Not of our house.');
   if (envoysOf(world, houseId).length >= MAX_ENVOYS) throw new Error(`The corps holds ${MAX_ENVOYS} at most.`);
@@ -51,7 +52,7 @@ export function appointEnvoy(input: World, houseId: string, id: string): World {
 }
 
 export function dismissEnvoy(input: World, id: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const c = world.characters[id];
   if (c?.role === ENVOY_ROLE) { c.role = 'Noble'; c.mood = clamp((c.mood ?? 50) - 4, 0, 100); }
   return world;
@@ -66,7 +67,7 @@ export function stanceOf(world: World, houseId: string, other: string): Stance {
 }
 
 export function setStance(input: World, houseId: string, other: string, stance: Stance): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   (world.stances[houseId] ??= {})[other] = stance;
   return world;
 }
@@ -105,7 +106,7 @@ export function houseNews(world: World, observer: string, limit = 12): NewsItem[
 
 /** Answer a piece of news publicly. Commend warms them; condemn cools them but shows spine. */
 export function answerNews(input: World, houseId: string, item: NewsItem, answer: 'commend' | 'condemn'): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   if (world.answered.includes(item.key)) return world;
   world.answered.push(item.key);
   world.answered = world.answered.slice(-200);

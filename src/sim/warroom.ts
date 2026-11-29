@@ -34,6 +34,7 @@ import {
 } from '../data/doctrine';
 import type { Character, World } from './types';
 import type { Formation, War } from './war';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const rnd = (v: number) => Math.round(v) + 0;
@@ -580,7 +581,7 @@ export function cannotOrder(w: World, warId: string, gid: string, o: GroupOrder)
 export function orderGroup(input: World, warId: string, gid: string, o: GroupOrder): World {
   const why = cannotOrder(input, warId, gid, o);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const { war, t, g } = ourGroup(w, warId, gid);
   applyOrder(w, war, t, g, o);
   return w;
@@ -605,7 +606,7 @@ export function applyOrder(w: World, war: War, t: TheatreState, g: WGroup, o: Gr
 
 /** Several orders at once (a response from the brief). */
 export function orderMany(input: World, warId: string, orders: Record<string, GroupOrder>): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = warFor(w, warId);
   const t = theatreOf(war)!;
   for (const [gid, o] of Object.entries(orders)) {
@@ -622,7 +623,7 @@ export const phaseIndex = (w: World) => Math.floor(absoluteCycle(w.date) / 16);
 
 /** Commit our plan for this Phase. Hands off: it plays out on its own, big fights settled by the staff, not opened. */
 export function commitPhase(input: World, warId: string, handsOff: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = warFor(w, warId);
   const t = theatreOf(war)!;
   t.phase = { ...(t.phase ?? {}), committed: phaseIndex(w), handsOff };
@@ -632,7 +633,7 @@ export function commitPhase(input: World, warId: string, handsOff: boolean): Wor
 
 /** Split part of a group off into a new one, where it stands. */
 export function splitGroup(input: World, warId: string, gid: string, share: number, role?: Role): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const { war, t, g } = ourGroup(w, warId, gid);
   if (g.engaged) throw new Error('It is in a fight.');
   const n = rnd(g.n * clamp(share, 0.05, 0.95));
@@ -651,7 +652,7 @@ export function splitGroup(input: World, warId: string, gid: string, share: numb
 
 /** Join two of our groups that stand in the same place. */
 export function mergeGroups(input: World, warId: string, into: string, gid: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const { t, g } = ourGroup(w, warId, gid);
   const a = t.groups[into];
   if (!a || a.house !== g.house || a.id === g.id) throw new Error('Not ours.');
@@ -671,7 +672,7 @@ export function mergeGroups(input: World, warId: string, into: string, gid: stri
 
 /** Raise a new group from what is still at home. */
 export function raiseGroup(input: World, warId: string, domain: Domain, share: number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = warFor(w, warId);
   const t = theatreOf(war)!;
   const P = w.playerHouseId;
@@ -689,7 +690,7 @@ export function raiseGroup(input: World, warId: string, domain: Domain, share: n
 
 /** Send a group home and out of the war. */
 export function standDown(input: World, warId: string, gid: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const { war, t, g } = ourGroup(w, warId, gid);
   if (g.engaged) throw new Error('It is in a fight.');
   const n = t.nodes[g.at]!;
@@ -701,7 +702,7 @@ export function standDown(input: World, warId: string, gid: string): World {
 
 /** Give a knight of ours to a group (or take them back). */
 export function setGroupKnight(input: World, warId: string, gid: string, knightId: string, on: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const { t, g } = ourGroup(w, warId, gid);
   for (const x of Object.values(t.groups)) x.knights = x.knights.filter((k) => k !== knightId);
   if (on) { const c = w.characters[knightId]; if (!c?.alive || c.houseId !== g.house) throw new Error('Not ours.'); if (g.domain !== 'ground') throw new Error('Knights go with the troops.'); g.knights.push(knightId); }
@@ -709,7 +710,7 @@ export function setGroupKnight(input: World, warId: string, gid: string, knightI
 }
 
 function changePlan(input: World, warId: string, f: (p: Plan) => number): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = warFor(w, warId);
   const t = theatreOf(war)!;
   const P = w.playerHouseId;
@@ -744,7 +745,7 @@ export const PROBE_COST = 400;
 export function probe(input: World, warId: string, node: string): World {
   const why = cannotProbe(input, warId, node);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const war = warFor(w, warId);
   const t = theatreOf(war)!;
   econ(w, w.playerHouseId).stock.othes -= PROBE_COST;

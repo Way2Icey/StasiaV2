@@ -6,6 +6,7 @@ import { knowledgeOf } from './knowledge';
 import { seatHolder } from './query';
 import { dateParts } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type Stat =
   | 'missions' | 'triumphs' | 'disasters'
@@ -126,7 +127,7 @@ export function diamondText(read: { lo: number; hi: number }): string {
 
 /** Follow someone closely: they sit on the Hall and their news comes first. */
 export function togglePin(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureCareers(w);
   w.careers.pinned = w.careers.pinned.includes(id) ? w.careers.pinned.filter((x) => x !== id) : [...w.careers.pinned, id].slice(-8);
   return w;

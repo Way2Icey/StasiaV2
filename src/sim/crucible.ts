@@ -29,6 +29,7 @@ import { personName } from './archon';
 import type { CanonNotable } from '../data/canon';
 import { createBattle, battleOf, chronicle, runOut, outcomes, type FighterSpec } from './battle';
 import { absoluteCycle } from './time';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -297,7 +298,7 @@ function commit(w: World, c: Contingent) {
 }
 
 export function enterCrucible(input: World, c: Contingent): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureCrucible(w);
   const P = w.playerHouseId;
   const why = cannotEnter(w, { ...c, men: menFor(c.knights.length) });
@@ -317,7 +318,7 @@ export function enterCrucible(input: World, c: Contingent): World {
 }
 
 export function setStance(input: World, stance: Stance): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const r = currentRound(w);
   if (r) r.stance[w.playerHouseId] = stance;
   return w;
@@ -463,7 +464,7 @@ export function cannotSendAgents(world: World, h: string): string | null {
 }
 
 export function sendAgents(input: World, h: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureCrucible(w);
   const why = cannotSendAgents(w, h);
   if (why) throw new Error(why);
@@ -473,7 +474,7 @@ export function sendAgents(input: World, h: string): World {
 }
 
 export function setPlan(input: World, plan: Plan): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureCrucible(w);
   w.crucible.plan = plan;
   return w;
@@ -991,7 +992,7 @@ function councilMuster(w: World, why: string): boolean {
 
 /** The player hands the muster to the council now, instead of choosing each place. */
 export function musterByCouncil(input: World): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   if (!w.crucible?.entrants.includes(P) || w.crucible.contingents[P]) throw new Error('There is no muster to make');
   if (!councilMuster(w, 'At the Highroy\'s word')) throw new Error('The council cannot raise a contingent we can pay for');

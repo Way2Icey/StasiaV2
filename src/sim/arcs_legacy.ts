@@ -13,6 +13,7 @@ import { FRAGMENT_BY_ID, SLANT_LABEL } from '../data/archive';
 import { exarchonOf, houseName, liveHouses, shiftRegard, tierOf, prestigeOf } from './archon';
 import { displayName } from './names';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const amt = (c: Ctx, k = 'amt') => Number(c.arc?.data?.[k] ?? c.memo?.[k] ?? 0);
@@ -304,7 +305,7 @@ export function legacyStories(w: World, rng: Rng, promoted: Character[]): void {
 
 /** Give a relic to another house: a gift they will remember. */
 export function giftRelic(input: World, id: string, to: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const r = ensureLegacy(w).relics[id];
   if (!r || r.houseId !== w.playerHouseId) throw new Error('Not in our keeping.');
   moveRelic(w, id, to, `Given to House ${houseName(w, to)}`);

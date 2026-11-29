@@ -19,6 +19,7 @@ import { shiftFavour } from './houses';
 import { addCycles, type GameDate } from './time';
 import type { Character, World } from './types';
 import type { Convoy } from './lanes';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -135,7 +136,7 @@ export function runDone(world: World, rng: Rng, c: Convoy, fate: 'arrived' | 'se
 export type SmuggleAnswer = 'stop' | 'cut' | 'expose';
 
 export function answerSmuggler(input: World, noteId: string, answer: SmuggleAnswer): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   const n = (w.lanes.smuggleNotes ?? []).find((x) => x.id === noteId);
   if (!n) return w;
@@ -174,7 +175,7 @@ export function smuggledCaiges(world: World): { caigeId: string; holder: string 
 }
 
 export function answerSmuggledCaige(input: World, caigeId: string, keep: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const cg = w.armoury[caigeId];
   if (!cg?.bondedTo) return w;
   const who = w.characters[cg.bondedTo]!;

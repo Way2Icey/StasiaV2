@@ -12,6 +12,7 @@ import { logRecord } from './records';
 import { dateParts, type GameDate } from './time';
 import type { Battle } from './battle';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 // Kept free of the heavier modules (archon, economy): this one is imported early, by death and careers.
@@ -432,7 +433,7 @@ export function advanceLegacy(w: World, rng: Rng, crossed: { phases: number; orb
 
 /** Listen to an Echo Coin, read a writ or a log: what it holds goes into the Archive. */
 export function readRelic(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const r = ensureLegacy(w).relics[id];
   if (!r || r.houseId !== w.playerHouseId) throw new Error('Not in our keeping.');
   if (r.read) throw new Error('Already heard.');

@@ -24,6 +24,7 @@ import { seatHolder } from './query';
 import { ageOf } from './characters';
 import { SPECIES } from '../data/species';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type ConcernKind = 'unrest' | 'stipends' | 'thrift' | 'arms' | 'knight' | 'buyoff' | 'reparation' | 'court';
 
@@ -163,7 +164,7 @@ export interface Order { id: string; concern: Concern; at: import('./time').Game
 
 /** The Highroy's word on a concern. The court reacts now; the thing itself takes time, and word comes back. */
 export function answerConcern(input: World, id: string, yes: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const c = (w.concerns ?? []).find((x) => x.id === id);
   if (!c) throw new Error('That has passed');
   const P = w.playerHouseId;

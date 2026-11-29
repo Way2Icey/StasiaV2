@@ -25,6 +25,7 @@ import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, CYCLES_PE
 import { GOODS, RESOURCE_LABEL, type Good } from '../data/economy';
 import type { World } from './types';
 import type { GameDate } from './time';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -837,7 +838,7 @@ export function raidOdds(world: World): number {
 // ---------------------------------------------------------------- the Highroy's hand
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureLanes(w);
   const rng = new Rng(w.rng);
   fn(w, rng);

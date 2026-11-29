@@ -7,6 +7,7 @@ import { logRecord } from './records';
 import { isAway } from './court';
 import { shiftOpinion } from './relationships';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const H = (w: World, id: string) => `House ${w.houses[id]?.name ?? id}`;
 
@@ -78,7 +79,7 @@ export function cannotAppoint(world: World, host: string, id: string): string | 
 }
 
 export function appointAmbassador(input: World, host: string, id: string | null): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const e = embassy(w, host, w.playerHouseId);
   if (!e) return w;
   if (id) { const why = cannotAppoint(w, host, id); if (why) throw new Error(why); }
@@ -99,7 +100,7 @@ export function appointAmbassador(input: World, host: string, id: string | null)
 
 /** Send their ambassador packing. */
 export function expelAmbassador(input: World, guest: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const e = embassy(w, w.playerHouseId, guest);
   const c = e?.ambassadorId ? w.characters[e.ambassadorId] : undefined;
   if (!e || !c) return w;
@@ -118,6 +119,9 @@ export function advanceEmbassies(world: World, rng: Rng, phaseTurned: boolean): 
   ensureEmbassies(world);
   if (!phaseTurned) return;
   const P = world.playerHouseId;
+  // Each house's council, gathered once: every embassy at that court watches the same people.
+  const councils = new Map<string, Character[]>();
+  for (const id in world.characters) { const k = world.characters[id]!; if (k.alive && k.seat) { const l = councils.get(k.houseId); if (l) l.push(k); else councils.set(k.houseId, [k]); } }
   for (const e of Object.values(world.embassies)) {
     const c = e.ambassadorId ? world.characters[e.ambassadorId] : undefined;
     if (e.ambassadorId && (!c?.alive || c.houseId !== e.guest)) { e.ambassadorId = null; continue; }
@@ -130,7 +134,7 @@ export function advanceEmbassies(world: World, rng: Rng, phaseTurned: boolean): 
       continue;
     }
     // Eyes and ears at court.
-    const council = Object.values(world.characters).filter((k) => k.alive && k.houseId === e.host && k.seat);
+    const council = (councils.get(e.host) ?? []).filter((k) => k.alive && k.houseId === e.host && k.seat);
     if (council.length) learn(world, e.guest, rng.pick(council).id, 2 + c.stats.insight / 6);
     // A good ambassador warms the host; a poor one grates.
     const touch = (c.stats.diplomacy + c.stats.eloquence) / 2 - 10;

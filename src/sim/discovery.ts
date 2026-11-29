@@ -17,6 +17,7 @@ import { RESOURCE_LABEL } from '../data/economy';
 import type {
   Boon, Caige, Character, Lead, Mission, Outcome, ResonanceBand, ResonanceType, ResourceId, SpeciesId, World,
 } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -220,7 +221,7 @@ function settleLead(world: World, rng: Rng, m: Mission, leader: Character, outco
 // ---------------------------------------------------------------- player actions (pure)
 
 export function recruit(input: World, leadId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const lead = world.leads.find((l) => l.id === leadId);
   const c = lead?.targetId ? world.characters[lead.targetId] : undefined;
   if (!lead || !c || !c.alive) throw new Error('They are gone.');
@@ -249,7 +250,7 @@ export function recruit(input: World, leadId: string): World {
 }
 
 export function dismissLead(input: World, leadId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   world.leads = world.leads.filter((l) => l.id !== leadId);
   return world;
 }
@@ -301,7 +302,7 @@ export function caigeAdvice(world: World, caigeId: string): CaigeAdvice[] {
 }
 
 export function bondCaige(input: World, caigeId: string, characterId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const caige = world.armoury[caigeId];
   const c = world.characters[characterId];
   if (!caige || caige.bondedTo || !c) throw new Error('Cannot bond.');

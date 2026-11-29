@@ -12,6 +12,7 @@ import { logRecord } from './records';
 import { shortName } from './names';
 import { seatHolder } from './query';
 import { battleOf, runOut, applyFates } from './battle';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -71,7 +72,7 @@ export function cannotJoin(world: World, s: Struggle, id: string): string | null
 }
 
 export function joinStruggle(input: World, id: string, personId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const s = w.story?.struggles.find((x) => x.id === id);
   if (!s) return w;
   const why = cannotJoin(w, s, personId);
@@ -82,7 +83,7 @@ export function joinStruggle(input: World, id: string, personId: string): World 
 }
 
 export function leaveStruggle(input: World, id: string, personId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const s = w.story?.struggles.find((x) => x.id === id);
   if (s) s.ours = s.ours.filter((x) => x !== personId);
   return w;

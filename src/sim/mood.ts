@@ -54,7 +54,10 @@ export function shiftMood(c: Character | undefined, by: number): void {
 
 /** Council (bar the Highroy) and knights: the people whose mood sets field capacity. */
 export function retinue(world: World, houseId: string): Character[] {
-  return alive(world).filter((c) => c.houseId === houseId && ((c.seat && c.seat !== 'highroy') || c.role === 'Knight'));
+  const out: Character[] = [];
+  const cs = world.characters;
+  for (const id in cs) { const c = cs[id]!; if (c.houseId === houseId && c.alive && ((c.seat && c.seat !== 'highroy') || c.role === 'Knight')) out.push(c); }
+  return out;
 }
 
 /** How many missions the house can keep out at once, 1..6, from its retinue's mood. */

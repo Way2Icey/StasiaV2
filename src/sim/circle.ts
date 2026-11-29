@@ -7,6 +7,7 @@
 // leaders are known to all, and the rest only as our intelligence and our dealings uncover them.
 import type { Character, World } from './types';
 import { absoluteCycle, CYCLES_PER_YEAR, dateParts } from './time';
+import { copyWorld } from './copy';
 
 export const CIRCLE_CAP = 60;
 /** Years with no part in any story before a person drifts back into the Household. */
@@ -128,7 +129,7 @@ export function knownTo(w: World, observer: string, c: Character): boolean {
 // ---------------------------------------------------------------- the player's hand (pure)
 
 export function pin(input: World, id: string, on: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const c = w.characters[id];
   if (!c || c.houseId !== w.playerHouseId) throw new Error('Not one of ours.');
   if (on) {
@@ -140,7 +141,7 @@ export function pin(input: World, id: string, on: boolean): World {
 }
 
 export function letFade(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const c = w.characters[id];
   if (!c || c.houseId !== w.playerHouseId) throw new Error('Not one of ours.');
   delete c.pinned;

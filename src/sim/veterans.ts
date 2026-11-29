@@ -10,6 +10,7 @@ import { ageOf } from './characters';
 import { SPECIES } from '../data/species';
 import { shiftMood } from './mood';
 import type { Character, CouncilSeat, World } from './types';
+import { copyWorld } from './copy';
 
 export const isVeteran = (c: Character) => c.alive && c.flags.some((f) => f.id === 'retired') && (c.role === 'Retired knight' || c.flags.some((f) => f.id === 'knighted'));
 export const hasPost = (c: Character) => !!c.seat || c.flags.some((f) => f.id === 'veteranPost' || f.id === 'rested');
@@ -61,7 +62,7 @@ export function postsFor(world: World, c: Character): Post[] {
 }
 
 export function letRest(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const c = w.characters[id];
   if (c) { c.flags = c.flags.filter((f) => f.id !== 'rested'); c.flags.push({ id: 'rested', since: w.date }); }
   return w;

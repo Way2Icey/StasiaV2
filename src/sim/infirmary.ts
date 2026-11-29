@@ -9,6 +9,7 @@ import { ageOf } from './characters';
 import { Rng } from './rng';
 import { absoluteCycle, addCycles } from './time';
 import type { Character, FlagInstance, World } from './types';
+import { copyWorld } from './copy';
 
 export const ATTEND_COST = 150;
 export const TREAT_COST = 400;
@@ -50,7 +51,7 @@ export function cannotAttend(world: World, id: string, flagId: string): string |
 }
 
 export function attend(input: World, id: string, flagId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const why = cannotAttend(w, id, flagId);
   if (why) throw new Error(why);
   const c = w.characters[id]!;

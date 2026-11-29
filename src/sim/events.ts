@@ -15,6 +15,7 @@ import { absoluteCycle, addCycles, CYCLES_PER_PHASE } from './time';
 import { RESOURCE_LABEL, type Good } from '../data/economy';
 import type { Character, Mission, Sector, StatId, World } from './types';
 import { addThread, ensureStory, type Act, type ArcRun, type Struggle, type ThreadKind } from './storystate';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -583,7 +584,7 @@ export function settle(world: World, rng: Rng, eventId: string, choice: number |
 export function orderEvent(input: World, eventId: string, choice: number, byId?: string): World {
   const p0 = input.events.pending.find((x) => x.id === eventId);
   if (!p0 || p0.urgent) return answerEvent(input, eventId, choice);
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const p = world.events.pending.find((x) => x.id === eventId)!;
   const rng = new Rng(world.rng);
   const days = p.missionId ? rng.int(2, 4) : rng.int(6, 14);
@@ -596,7 +597,7 @@ export function orderEvent(input: World, eventId: string, choice: number, byId?:
 export const awaiting = (world: World): PendingEvent[] => (world.events?.pending ?? []).filter((p) => !p.ordered);
 
 export function answerEvent(input: World, eventId: string, choice: number): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const rng = new Rng(world.rng);
   settle(world, rng, eventId, choice);
   world.rng = rng.state;

@@ -20,6 +20,7 @@ import { logRecord } from './records';
 import { attemptAccount } from './details';
 import { dateParts } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const str = (c: Ctx, k: string) => String(c.arc?.data?.[k] ?? c.memo?.[k] ?? '');
@@ -285,7 +286,7 @@ export function dismissFromCapanna(input: World, role: string): World {
 }
 
 export function issueDecree(input: World, kind: DecreeKind, a?: string, b?: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   if (!isOurChair(w)) throw new Error('The chair is not ours.');
   const n = w.archon!.numarade;
   const name = (id?: string) => `House ${houseName(w, id ?? '')}`;

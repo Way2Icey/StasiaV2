@@ -8,6 +8,7 @@ import { checkValue, CHECK_SPREAD } from './events';
 import { shortName } from './names';
 import type { Character, StatId, World } from './types';
 import type { GameDate } from './time';
+import { copyWorld } from './copy';
 
 export type SceneKind = 'session' | 'negotiation' | 'bonding' | 'awakening' | 'infiltration' | 'audience' | 'ceremony' | 'crisis' | 'chronicle';
 
@@ -117,7 +118,7 @@ export const isOver = (s: Scene): boolean => s.status === 'over';
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
 function onScene(input: World, id: string, fn: (w: World, s: Scene, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const s = sceneOf(w, id);
   if (!s) return input;
   const rng = new Rng(w.rng);

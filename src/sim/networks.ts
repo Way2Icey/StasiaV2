@@ -11,6 +11,7 @@ import { logRecord } from './records';
 import { ensureIntel } from './turning';
 import { houseName } from './archon';
 import type { World } from './types';
+import { copyWorld } from './copy';
 
 export interface Network {
   /** The house it is planted in. */
@@ -79,7 +80,7 @@ export function cannotPlant(w: World, house: string): string | null {
 export function plantNetwork(input: World, house: string): World {
   const why = cannotPlant(input, house);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const rng = new Rng(w.rng);
   const P = w.playerHouseId;
   const { cost, odds, war } = plantTerms(w, house);
@@ -103,7 +104,7 @@ export function plantNetwork(input: World, house: string): World {
 
 /** Call a network home. */
 export function recallNetwork(input: World, house: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const n = networkIn(w, house);
   if (n) n.burned = true;
   return w;

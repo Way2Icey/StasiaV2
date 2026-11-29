@@ -5,6 +5,7 @@
 // issued it, a house that cannot pay what it has promised finds its money worth less everywhere.
 import type { LedgerLine, World } from './types';
 import { absoluteCycle, dateParts, CYCLES_PER_ORBIT } from './time';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const round = (n: number) => Math.round(n);
@@ -74,7 +75,7 @@ export function standingLines(w: World, houseId: string): LedgerLine[] {
 }
 
 export function setEquip(input: World, level: EquipLevel): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   H(w, w.playerHouseId)!.equip = level;
   return w;
 }
@@ -114,7 +115,7 @@ const OCCASION = { knighting: 350, rank: 500, funeral: 600, birth: 250, highroyF
 type Occasion = keyof typeof OCCASION;
 
 export function setCeremony(input: World, level: 'modest' | 'fitting' | 'lavish'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   H(w, w.playerHouseId)!.ceremony = level;
   return w;
 }

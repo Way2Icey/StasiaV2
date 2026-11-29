@@ -26,6 +26,7 @@ import { SPECIES } from '../data/species';
 import { econ } from './economy';
 import { ageOf } from './characters';
 import { displayName } from './names';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** Rounded, never −0 (so saves compare equal). */
@@ -708,7 +709,7 @@ export const lowestGreat = (w: World) => liveHouses(w).filter((h) => h.tier === 
 export function tableMotion(input: World, kind: OurMotion, target?: string, second?: string): World {
   const why = cannotTable(input, kind, target, second);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   const sponsor = sponsorFor(w)!;
   if (kind === 'raise') { target = P; second = lowestGreat(w)!.id; }
@@ -736,7 +737,7 @@ export function cannotCourt(w: World, target: string): string | null {
 export function courtHouse(input: World, target: string): World {
   const why = cannotCourt(input, target);
   if (why) throw new Error(why);
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const P = w.playerHouseId;
   econ(w, P).stock.othes -= COURT_COST;
   const now = regardOf(w, target, P);

@@ -1,3 +1,4 @@
+import { withStepCache } from './stepcache';
 import { advancePlaces } from './arcs_places';
 import { advanceBounties } from './bounties';
 import { advanceIntel } from './turning';
@@ -90,7 +91,8 @@ import type { World } from './types';
  */
 /** A copy of the world for a turn to work on. The world is plain data (saves are JSON), and a JSON round-trip
  *  copies it faster and more steadily than structuredClone, which matters when every turn makes one. */
-export function copyWorld(w: World): World { return JSON.parse(JSON.stringify(w)) as World; }
+export { copyWorld } from './copy';
+import { copyWorld } from './copy';
 
 export function advanceTurn(input: World): World {
   const world = copyWorld(input);
@@ -99,7 +101,11 @@ export function advanceTurn(input: World): World {
 }
 
 /** One turn on a world the caller already owns (no copy). */
-function stepInPlace(world: World): void {
+export function stepInPlace(world: World): void {
+  withStepCache(() => stepNow(world));
+}
+
+function stepNow(world: World): void {
   const rng = new Rng(world.rng);
   const from = world.date;
   const to = addCycles(from, CYCLES_PER_TURN);

@@ -10,7 +10,7 @@ import { logRecord } from './records';
 import { afterMission, kindredOf, shiftBoth, synergy } from './relationships';
 import { addGlory } from './ambitions';
 import { Rng } from './rng';
-import { isAway } from './court';
+import { isAway, missionsChanged } from './court';
 import { ageOf } from './characters';
 import { displayName, shortName } from './names';
 import { findSector, seatHolder } from './query';
@@ -27,6 +27,7 @@ import { newsSinceLastLook, rivalFind } from './growth';
 import { FLAGS_BY_ID } from '../data/flags';
 import { traitLabel } from '../data/traits';
 import type { Approach, Character, Mission, MissionKind, Outcome, SpeciesId, World } from './types';
+import { copyWorld } from './copy';
 
 // ---------------------------------------------------------------- geography
 
@@ -359,7 +360,7 @@ export function forecast(world: World, spec: MissionSpec): Forecast | { ok: fals
 
 /** Send someone out. Returns a new world (input untouched) and the mission id. */
 export function launchMission(input: World, spec: MissionSpec): { world: World; id: string } {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const id = launchInPlace(world, spec);
   return { world, id };
 }
@@ -432,6 +433,7 @@ export function launchInPlace(world: World, spec: MissionSpec): string {
   m.log.push({ date: world.date, text: `${shortName(r.leader.name)} sets out${withWhom} for ${where}${spec.approach === 'quick' ? ', travelling light and fast' : ''}.` });
   for (const id of forced) m.log.push({ date: world.date, text: `${shortName(world.characters[id]!.name)} goes only because the Highroy ordered it.` });
   world.missions[id] = m;
+  missionsChanged();
   for (const x of [m.leaderId, ...(m.companions ?? [])]) touch(world, x);
   if (m.houseId === world.playerHouseId) {
     // The academy's head may ask that one of the pupils go along.
@@ -542,7 +544,7 @@ export function advanceMissions(world: World, rng: Rng): void {
 
 /** Word to a mission in the field: change how they go about it. Quick is faster, and easier to notice. */
 export function setMissionApproach(input: World, id: string, approach: Approach): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const m = w.missions[id];
   if (!m || m.stage === 'done' || m.stage === 'return' || m.approach === approach) return w;
   if (m.stage === 'task') {
@@ -557,7 +559,7 @@ export function setMissionApproach(input: World, id: string, approach: Approach)
 
 /** Call a mission home now: they keep what they have learned so far. */
 export function recallMission(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const m = w.missions[id];
   if (!m || m.stage === 'done' || m.stage === 'return') return w;
   if (m.stage === 'travel') {

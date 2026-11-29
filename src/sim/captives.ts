@@ -9,6 +9,7 @@ import { absoluteCycle } from './time';
 import { rivalDemandsRansom } from './economy';
 import { shiftMood } from './mood';
 import type { Captive, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const house = (w: World, id: string) => `House ${w.houses[id]?.name ?? id}`;
@@ -101,13 +102,13 @@ export function executeInPlace(world: World, id: string): void {
 // ---------------------------------------------------------------- player actions (pure)
 
 export function releaseCaptive(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   releaseInPlace(w, id);
   return w;
 }
 
 export function interrogateCaptive(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const rng = new Rng(w.rng);
   interrogateInPlace(w, id, rng);
   w.rng = rng.state;
@@ -115,7 +116,7 @@ export function interrogateCaptive(input: World, id: string): World {
 }
 
 export function executeCaptive(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   executeInPlace(w, id);
   return w;
 }

@@ -28,6 +28,7 @@ import { SPECIES } from '../data/species';
 import { absoluteCycle, addCycles, CYCLES_PER_PHASE, formatDate, type GameDate } from './time';
 import type { Character, FeedEntry, Sector, SpeciesId, World } from './types';
 import { logRecord } from './records';
+import { copyWorld } from './copy';
 
 // ---------------------------------------------------------------- shapes
 
@@ -732,7 +733,7 @@ function travel(world: World, rng: Rng) {
 // ---------------------------------------------------------------- our eyes at their ports
 
 export function postAgent(input: World, agentId: string, sectorId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   ensurePorts(world);
   const agent = world.characters[agentId];
   const f = findSector(world, sectorId);
@@ -758,7 +759,7 @@ function endPost(world: World, agentId: string, why: string) {
 }
 
 export function recallAgent(input: World, agentId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const a = world.characters[agentId];
   endPost(world, agentId, `${a ? displayName(a.name) : 'Our agent'} was recalled.`);
   return world;
@@ -973,7 +974,7 @@ export function advancePorts(world: World, rng: Rng, phaseTurned: boolean): void
 // ---------------------------------------------------------------- player actions
 
 function act(input: World, shipId: string, fn: (w: World, rng: Rng, ship: Ship) => void): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const ship = world.ports.ships[shipId];
   if (!ship) return input;
   const rng = new Rng(world.rng);
@@ -1137,7 +1138,7 @@ export function arrest(input: World, shipId: string, index: number): World {
 
 /** Ban a captain and their ships from every port we hold, or lift the ban. */
 export function setBan(input: World, entryId: string, banned: boolean): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const e = world.ports.register[entryId];
   if (!e) return input;
   e.banned = banned;
@@ -1146,7 +1147,7 @@ export function setBan(input: World, entryId: string, banned: boolean): World {
 }
 
 export function setPortOrders(input: World, sectorId: string, patch: Partial<Pick<PortState, 'tariff' | 'inspect' | 'closed'>>): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   ensurePorts(world);
   const port = world.ports.ports[sectorId];
   if (!port) return input;
@@ -1160,7 +1161,7 @@ export function setPortOrders(input: World, sectorId: string, patch: Partial<Pic
 }
 
 export function toggleWatch(input: World, characterId: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   ensurePorts(world);
   const w = world.ports.watch;
   world.ports.watch = w.includes(characterId) ? w.filter((x) => x !== characterId) : [...w, characterId];
@@ -1168,7 +1169,7 @@ export function toggleWatch(input: World, characterId: string): World {
 }
 
 export function answerRaid(input: World, raidId: string, answer: 'muster' | 'tribute'): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const raid = world.ports.raids.find((r) => r.id === raidId);
   if (!raid || raid.status !== 'revealed' || raid.answer) return input;
   const P = world.playerHouseId;

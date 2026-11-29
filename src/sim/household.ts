@@ -1,12 +1,13 @@
 // What the nobles of a house do with themselves, the Elder's counsel, and the
 // Spymaster's agents among the envoys.
-import { alive, seatHolder } from './query';
+import { alive, seatHolder, seatHolderSoon } from './query';
 import { shortName, giveKnightTitle } from './names';
 import { shiftMood } from './mood';
 import { isAway } from './court';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, formatDate } from './time';
 import { ENVOY_ROLE, envoysOf, MAX_ENVOYS } from './politics';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 // ---------------------------------------------------------------- occupations
 
@@ -44,7 +45,7 @@ export function knightReady(c: Character): string | null {
 }
 
 export function setOccupation(input: World, houseId: string, id: string, occ: Occupation): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const c = world.characters[id];
   if (!c || c.houseId !== houseId || !isHouseholdNoble(c)) throw new Error('Not a noble of the house.');
   const from = occupationOf(c);
@@ -86,7 +87,7 @@ export function cannotCounsel(world: World, houseId: string): string | null {
 
 /** Someone of the house sits with the Elder: better at their work for an Orbit, and calmer for it. */
 export function seekWisdom(input: World, houseId: string, id: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const why = cannotCounsel(world, houseId);
   if (why) throw new Error(why);
   const elder = seatHolder(world, houseId, 'elder')!;
@@ -104,7 +105,7 @@ export function seekWisdom(input: World, houseId: string, id: string): World {
 
 /** The council's pace: the Elder at home steadies it; a counselled Highroy steers it better. */
 export function elderFactor(world: World, houseId: string): number {
-  const elder = seatHolder(world, houseId, 'elder');
+  const elder = seatHolderSoon(world, houseId, 'elder');
   const ruler = world.characters[world.houses[houseId]?.rulerId ?? ''];
   return (elder && !isAway(world, elder.id) ? 1.03 : 1) * (counselled(ruler) ? 1.05 : 1);
 }
@@ -125,7 +126,7 @@ export function isAgent(c: Character | undefined): boolean {
 }
 
 export function recruitAgent(input: World, houseId: string, id: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const c = world.characters[id];
   if (!c || c.houseId !== houseId || c.role !== ENVOY_ROLE) throw new Error('Only envoys can be recruited as agents.');
   if (isAgent(c)) return world;
@@ -136,7 +137,7 @@ export function recruitAgent(input: World, houseId: string, id: string): World {
 }
 
 export function releaseAgent(input: World, id: string): World {
-  const world = structuredClone(input);
+  const world = copyWorld(input);
   const c = world.characters[id];
   if (c) c.flags = c.flags.filter((f) => f.id !== 'agent');
   return world;

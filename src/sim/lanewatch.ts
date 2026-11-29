@@ -24,6 +24,7 @@ import { cannotRaidLane, takenByRaid } from './sabotage';
 import { compactOf, convoyLabel, ensureLanes, laneName, LANE_BY_ID, type Convoy, type Faction, type Lane } from './lanes';
 import type { GameDate } from './time';
 import type { World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -139,7 +140,7 @@ export function cannotWatch(world: World, laneId: string, leaderId: string, ship
 }
 
 function act(input: World, fn: (w: World, rng: Rng) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureLanes(w);
   const rng = new Rng(w.rng);
   fn(w, rng);

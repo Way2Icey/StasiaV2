@@ -11,7 +11,7 @@ import { ageOf, focusForSeat, ROLE_FOCUS } from './characters';
 import { SPECIES } from '../data/species';
 import { econ, record } from './economy';
 import { logRecord } from './records';
-import { seatHolder } from './query';
+import { seatHolder, seatHolderSoon } from './query';
 import { isAway } from './court';
 import { shiftMood } from './mood';
 import { bondOf, opinion, setBond, shiftBoth, shiftOpinion, tiesOf } from './relationships';
@@ -20,6 +20,7 @@ import { kill } from './death';
 import { SEAT_TITLE } from './world';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, type GameDate } from './time';
 import type { Character, CouncilSeat, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const H = (w: World, id: string) => `House ${w.houses[id]?.name ?? id}`;
@@ -193,7 +194,7 @@ function fulfilled(w: World, c: Character, a: Ambition): boolean {
 
 /** Is it blocked by someone? Who stands in the way. */
 export function blocker(w: World, c: Character, a: Ambition): Character | undefined {
-  if (a.kind === 'seat' && a.target) return seatHolder(w, c.houseId, a.target as CouncilSeat);
+  if (a.kind === 'seat' && a.target) return seatHolderSoon(w, c.houseId, a.target as CouncilSeat);
   if (a.kind === 'revenge' && a.target) return w.characters[a.target];
   return undefined;
 }
@@ -290,7 +291,7 @@ export function setSeat(w: World, c: Character, seat: CouncilSeat) {
 }
 
 export function answerAudience(input: World, audienceId: string, answer: Answer): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureAmbitions(w);
   const au = w.ambitions.audiences.find((x) => x.id === audienceId);
   if (!au) return w;
@@ -450,7 +451,7 @@ export function cannotHoldAudience(world: World, id: string): string | null {
 }
 
 export function holdAudience(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureAmbitions(w);
   const why = cannotHoldAudience(w, id);
   if (why) throw new Error(why);
@@ -631,7 +632,7 @@ export function cannotKnight(world: World, id: string): string | null {
 }
 
 export function knight(input: World, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureAmbitions(w);
   const why = cannotKnight(w, id);
   if (why) throw new Error(why);
@@ -682,7 +683,7 @@ export function oathOf(w: World, c: Character): string {
 
 /** The Highroy names someone to a council seat directly. */
 export function appointToSeat(input: World, seat: CouncilSeat, id: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureAmbitions(w);
   const c = w.characters[id];
   if (!c?.alive || c.houseId !== w.playerHouseId || c.seat === 'highroy') throw new Error('Not someone we can name');

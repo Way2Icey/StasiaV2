@@ -22,6 +22,7 @@ import { lastingWound, seasoned } from './ladder';
 import { hasWork } from './treasury';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, dateParts, type GameDate } from './time';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -156,7 +157,7 @@ function goes(world: World, e: CircuitEvent, c: Character, sent: boolean) {
 }
 
 export function enterCircuit(input: World, eventId: string, ids: string[]): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   const why = cannotEnter(w, eventId, ids);
   if (why) throw new Error(why);
@@ -176,7 +177,7 @@ export function bestFor(world: World, eventId: string): string[] {
 }
 
 export function declineCircuit(input: World, eventId: string): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   const e = w.grounds.circuit.find((x) => x.id === eventId);
   if (!e) return w;
@@ -198,7 +199,7 @@ export function cannotHost(world: World): string | null {
 
 /** Host a tourney for the circuit: open to all, or for the houses we invite. Prestige, and a chance to show our people. */
 export function hostTourney(input: World, kind: 'public' | 'invitational', invited: string[] = []): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   const why = cannotHost(w);
   if (why) throw new Error(why);
@@ -494,7 +495,7 @@ export function advanceCircuit(world: World, rng: Rng, phaseTurned: boolean, orb
 
 /** The Highroy's rule on the underground pits. */
 export function setPitsForbidden(input: World, forbid: boolean): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureGrounds(w);
   if (w.grounds.pitsForbidden === forbid) return w;
   w.grounds.pitsForbidden = forbid;

@@ -12,6 +12,7 @@ import { barsOf } from './relationships';
 import { shortName } from './names';
 import { kill as killHere } from './death';
 import { addCycles } from './time';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -659,7 +660,7 @@ export { living as livingFighters };
 // ---------------------------------------------------------------- player actions (pure)
 
 function onBattle(input: World, id: string, fn: (b: Battle, w: World) => void): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   const b = battleOf(w, id);
   if (b) fn(b, w);
   return w;

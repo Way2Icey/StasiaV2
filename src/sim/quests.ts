@@ -33,6 +33,7 @@ import { intelFrom } from './turning';
 import { shipsOf } from './fleet';
 import { reportBack } from './briefings';
 import type { Character, World } from './types';
+import { copyWorld } from './copy';
 
 export type QuestKind = 'hunt' | 'escort' | 'guard' | 'trial' | 'relic' | 'beast' | 'bounty' | 'capture' | 'hold'
   | 'treaty' | 'tradePact' | 'arbitrate' | 'feast' | 'vote'
@@ -219,7 +220,7 @@ export function cannotSend(w: World, questId: string, personId: string): string 
 }
 
 export function sendOnQuest(input: World, questId: string, personId: string): World {
-  const w0 = structuredClone(input);
+  const w0 = copyWorld(input);
   const why = cannotSend(w0, questId, personId);
   if (why) throw new Error(why);
   const q0 = w0.quests!.board.find((x) => x.id === questId)!;

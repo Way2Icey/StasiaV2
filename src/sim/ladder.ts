@@ -23,6 +23,7 @@ import { SUBJECTS, takeIntoHouse, teacherSkill, type Subject } from './training'
 import { materialize } from './discovery';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, dateParts, type GameDate } from './time';
 import type { Character, StatId, World } from './types';
+import { copyWorld } from './copy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -207,7 +208,7 @@ function holdTrials(world: World, rng: Rng) {
 // ---------------------------------------------------------------- blooding
 
 export function answerBlooding(input: World, id: string, choice: 'gift' | 'word' | 'seat' | 'wait'): World {
-  const w = structuredClone(input);
+  const w = copyWorld(input);
   ensureLadder(w);
   const b = w.ladder.proposals.find((x) => x.id === id);
   if (!b) throw new Error('That has passed');
