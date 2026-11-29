@@ -62,7 +62,7 @@ import { WarRoomPage } from './warroom';
 const firstVisit = !storage.get(AUTOSAVE);
 
 function initialWorld(): World {
-  const saved = storage.get(AUTOSAVE);
+  const saved = storage.getSave(AUTOSAVE);
   if (saved) {
     try { return deserialize(saved); } catch { /* start fresh */ }
   }
@@ -85,7 +85,25 @@ export function App() {
   const mainRef = useRef<HTMLElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
 
-  useEffect(() => { storage.set(AUTOSAVE, serialize(world)); }, [world]);
+  // Autosave: a little after the world stops changing, at least every 15 seconds while the clock runs, and when
+  // the tab is hidden or closed. (Writing a whole Archon on every step would cost as much as the step.)
+  const toSave = useRef(world);
+  const lastSaved = useRef(0);
+  toSave.current = world;
+  useEffect(() => {
+    const now = Date.now();
+    const write = () => { storage.setSave(AUTOSAVE, serialize(toSave.current)); lastSaved.current = Date.now(); };
+    if (now - lastSaved.current > 15000) { write(); return; }
+    const t = window.setTimeout(write, 2500);
+    return () => window.clearTimeout(t);
+  }, [world]);
+  useEffect(() => {
+    const flush = () => { storage.setSave(AUTOSAVE, serialize(toSave.current)); lastSaved.current = Date.now(); };
+    const hide = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', flush);
+    return () => { document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', flush); };
+  }, []);
 
   const current = history.stack[history.index]!;
 

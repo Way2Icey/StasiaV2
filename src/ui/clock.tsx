@@ -50,7 +50,7 @@ export function useClock(world: World, setWorld: (fn: (w: World) => World) => vo
     window.clearTimeout(timer.current);
     if (!running || blocked) return;
     const tick = () => {
-      const r = stepClock(latest.current, stops);
+      const r = stepClock(latest.current, stops, true);
       latest.current = r.world;
       setWorld(() => r.world);
       if (r.freeze) { setRunningState(false); onFreeze(r.freeze.events, r.freeze.reason, r.freeze.battle, r.freeze.scene, r.freeze.war); return; }
@@ -120,13 +120,13 @@ export function ClockControl({ world, setWorld, clock, onFreeze }: { world: Worl
             <button key={s} type="button" className="btn primary speed" aria-pressed={clock.speed === s} onClick={() => clock.setSpeed(s)} title={`Speed ${s} of 3 (+/−)`} aria-label={`Speed ${s}`}>{'›'.repeat(s)}</button>
           ))}
         </span>
-        <button type="button" className="btn primary step" title="One step: two Cycles, then stop" onClick={() => { clock.setRunning(false); const r = stepClock(latest.current, clock.stops); setWorld(() => r.world); if (r.freeze) onFreeze(r.freeze.events, r.freeze.reason, r.freeze.battle, r.freeze.scene, r.freeze.war); }}>Step</button>
+        <button type="button" className="btn primary step" title="One step: two Cycles, then stop" onClick={() => { clock.setRunning(false); const r = stepClock(latest.current, clock.stops, true); setWorld(() => r.world); if (r.freeze) onFreeze(r.freeze.events, r.freeze.reason, r.freeze.battle, r.freeze.scene, r.freeze.war); }}>Step</button>
         <button type="button" className="btn primary caret" aria-haspopup="menu" aria-expanded={open} aria-label="Skip ahead" onClick={() => setOpen((o) => !o)}>▾</button>
       </div>
       <span className={`act act-${act}`} title={`The storyteller: ${ACT_LABEL[act]} (tension ${Math.round(world.story?.tension ?? 0)})`}><Term k="storyteller">{ACT_LABEL[act]}</Term></span>
       {open ? (
         <div className="continue-menu" role="menu">
-          <button type="button" role="menuitem" onClick={() => { setOpen(false); const r = stepClock(latest.current, clock.stops); setWorld(() => r.world); if (r.freeze) onFreeze(r.freeze.events, r.freeze.reason, r.freeze.battle, r.freeze.scene, r.freeze.war); }}>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); const r = stepClock(latest.current, clock.stops, true); setWorld(() => r.world); if (r.freeze) onFreeze(r.freeze.events, r.freeze.reason, r.freeze.battle, r.freeze.scene, r.freeze.war); }}>
             <span>Step</span><span className="muted">two Cycles</span>
           </button>
           {SPANS.map((s) => (

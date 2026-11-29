@@ -920,8 +920,8 @@ export function SavePage({ setWorld }: { setWorld: (w: World) => void }) {
         </Panel>
         <Panel title="Save slot" className="span-6">
           <div className="body" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn" onClick={() => say(storage.set(SLOT, serialize(world)) ? 'notice' : 'error', storage.get(SLOT) ? `Saved at ${formatDate(world.date)}.` : 'This browser blocked saving.')}>Save to slot</button>
-            <button type="button" className="btn" onClick={() => { const s = storage.get(SLOT); if (s) load(s, 'the save slot'); else say('error', 'The save slot is empty.'); }}>Load slot</button>
+            <button type="button" className="btn" onClick={() => say(storage.setSave(SLOT, serialize(world)) ? 'notice' : 'error', storage.get(SLOT) ? `Saved at ${formatDate(world.date)}.` : 'This browser blocked saving.')}>Save to slot</button>
+            <button type="button" className="btn" onClick={() => { const s = storage.getSave(SLOT); if (s) load(s, 'the save slot'); else say('error', 'The save slot is empty.'); }}>Load slot</button>
           </div>
         </Panel>
         <Panel title="New world" className="span-6">

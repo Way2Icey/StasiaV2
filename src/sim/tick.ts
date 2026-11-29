@@ -228,10 +228,14 @@ export interface ClockStep { world: World; freeze?: { reason: string; events: st
  * One tick of the real-time clock. Battles, scenes and urgent decisions always freeze it (as events do
  * in CK); everything else freezes it only if the player asked to be stopped for it. The rest is a notice.
  */
-export function stepClock(input: World, stops: boolean | Partial<StopPrefs> = true): ClockStep {
+/** One step of the clock. `inPlace`: the caller owns `input` and will not look at it again (the game's own
+ *  clock), so the step works on it directly behind a new top-level object instead of copying the whole world;
+ *  everything that compares before with after is taken before the step. */
+export function stepClock(input: World, stops: boolean | Partial<StopPrefs> = true, inPlace = false): ClockStep {
   const prefs = stopsOf(stops === false ? { decision: false } : stops);
-  const w = structuredClone(input);
+  const w = inPlace ? ({ ...input } as World) : copyWorld(input);
   const before = snapshotOfAttention(w);
+  const raidsBefore = new Set((w.ports?.raids ?? []).filter((r) => r.status === 'revealed').map((r) => r.id));
   const had = new Set((w.events?.pending ?? []).map((p) => p.id));
   const hadB = new Set((w.briefings?.queue ?? []).map((b) => b.id));
   stepInPlace(w);
@@ -255,7 +259,6 @@ export function stepClock(input: World, stops: boolean | Partial<StopPrefs> = tr
   const news = w.feed.slice(before.last ? w.feed.indexOf(before.last) + 1 : 0);
   const death = news.find((f) => f.kind === 'death' && f.characterIds?.some((id) => w.characters[id]?.houseId === P && w.characters[id]?.tier === 'full'));
   if (death && prefs.death && !watching) return { world: w, freeze: { reason: death.text, events: [] } };
-  const raidsBefore = new Set((input.ports?.raids ?? []).filter((r) => r.status === 'revealed').map((r) => r.id));
   const raid = (w.ports?.raids ?? []).find((r) => r.status === 'revealed' && !raidsBefore.has(r.id));
   if (raid && prefs.word && !watching) return { world: w, freeze: { reason: 'Raiders are coming for one of our worlds. See the Hall.', events: [] } };
   // Everything else is a notice either way: the clock runs on, and it waits on the desk.
