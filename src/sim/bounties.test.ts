@@ -2,7 +2,7 @@ import { createWorld } from './world';
 import { advanceTurns } from './tick';
 import { econ } from './economy';
 import { deserialize, serialize } from './save';
-import { board, buyOff, cannotPlace, claimBounty, ensureBounties, fairPrice, placeBounty, withdrawBounty, retainHunter, sendRetained, retainerFee, cannotRetain, caigeEdge, type BountyTarget } from './bounties';
+import { board, buyOff, cannotClaim, cannotPlace, claimBounty, ensureBounties, fairPrice, placeBounty, withdrawBounty, retainHunter, sendRetained, retainerFee, cannotRetain, caigeEdge, type BountyTarget } from './bounties';
 import { phaseLedger } from './economy';
 import type { World } from './types';
 
@@ -56,7 +56,8 @@ describe('bounties', () => {
     w = advanceTurns(w, 400);
     const b = board(w).find((x) => x.status === 'open' && !(x.poster.kind === 'house' && x.poster.houseId === w.playerHouseId));
     if (!b) return;
-    const k = Object.values(w.characters).find((c) => c.alive && c.houseId === w.playerHouseId && c.tier === 'full' && c.seat !== 'highroy' && !c.flags.some((f) => f.id === 'wounded'))!;
+    // Someone at home and fit to go (the first of ours may be travelling, or posted abroad).
+    const k = Object.values(w.characters).find((c) => c.alive && c.houseId === w.playerHouseId && c.tier === 'full' && c.seat !== 'highroy' && !cannotClaim(w, b.id, c.id))!;
     w = claimBounty(w, b.id, k.id);
     expect(w.bounties!.list.find((x) => x.id === b.id)!.status).toBe('hunted');
     expect(w.characters[k.id]!.flags.some((f) => f.id === 'bounty')).toBe(true);
