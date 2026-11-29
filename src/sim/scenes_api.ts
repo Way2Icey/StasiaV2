@@ -12,6 +12,8 @@ import './scenes_power';
 import './scenes_shadow';
 
 const busy = (w: World) => (w.scenes?.list ?? []).some((s) => s.status !== 'over' && !s.data.motionId);
+/** Why a new scene cannot open now: one is already under way. */
+export const sceneUnderWay = (w: World): string | null => (busy(w) ? 'Finish the scene already under way first' : null);
 function begin(input: World, fn: (w: World) => Scene | null | undefined): World {
   if (busy(input)) throw new Error('Finish the scene already under way first.');
   const w = structuredClone(input);

@@ -26,7 +26,7 @@ import { openStruggles } from '../sim/storystate';
 import { cannotJoin, joinStruggle, leaveStruggle } from '../sim/story';
 import { cannotFound, grantFounding } from '../sim/war';
 import { cdiWord } from '../sim/scenes_power';
-import { beginAudience, beginAwakening, beginBonding, beginRescue, cannotAwaken, startCeremony, whyNoAgent } from '../sim/scenes_api';
+import { beginAudience, beginAwakening, beginBonding, beginRescue, cannotAwaken, sceneUnderWay, startCeremony, whyNoAgent } from '../sim/scenes_api';
 import { openWilds } from '../sim/archon';
 import { worthOf, wildLabel } from '../sim/frontier';
 
@@ -100,7 +100,7 @@ export function decisionsFor(world: World, id: string): Decision[] {
   // ---- someone else's
   if (c.houseId !== P) {
     if (world.captives?.[id]?.heldBy === P) {
-      out.push({ key: 'question', group: 'Intrigue', label: 'Question them yourself', note: 'a live interrogation', primary: true, run: (w) => beginAudience(w, id, 'captive') });
+      out.push({ key: 'question', group: 'Intrigue', label: 'Question them yourself', note: 'a live interrogation', primary: true, why: sceneUnderWay(world), run: (w) => beginAudience(w, id, 'captive') });
       out.push({ key: 'fate', group: 'Intrigue', label: 'Decide their fate', to: { kind: 'council' } });
     }
     const inq = activeMissions(world, P).find((m) => m.targetId === id);
@@ -170,9 +170,9 @@ export function decisionsFor(world: World, id: string): Decision[] {
 
   // ---- live scenes with our own
   const cap = world.captives?.[id];
-  if (cap && cap.heldBy !== P) out.push({ key: 'rescue', group: 'Intrigue', label: 'Send someone to get them out', note: 'a live infiltration', primary: true, why: whyNoAgent(world), run: (w) => beginRescue(w, id) });
-  if (!cap) out.push({ key: 'private', group: 'Court', label: 'Speak with them in private', note: 'what they want, what they carry', run: (w) => beginAudience(w, id, 'private') });
-  if (c.resonance && (c.resonance.band === 'bluewake' || c.resonance.band === 'ambercore')) out.push({ key: 'awaken', group: 'Learning', label: 'Guide an awakening', note: `${c.resonance.band}: push it further`, why: cannotAwaken(world, c), run: (w) => beginAwakening(w, id) });
+  if (cap && cap.heldBy !== P) out.push({ key: 'rescue', group: 'Intrigue', label: 'Send someone to get them out', note: 'a live infiltration', primary: true, why: sceneUnderWay(world) ?? whyNoAgent(world), run: (w) => beginRescue(w, id) });
+  if (!cap) out.push({ key: 'private', group: 'Court', label: 'Speak with them in private', note: 'what they want, what they carry', why: sceneUnderWay(world), run: (w) => beginAudience(w, id, 'private') });
+  if (c.resonance && (c.resonance.band === 'bluewake' || c.resonance.band === 'ambercore')) out.push({ key: 'awaken', group: 'Learning', label: 'Guide an awakening', note: `${c.resonance.band}: push it further`, why: sceneUnderWay(world) ?? cannotAwaken(world, c), run: (w) => beginAwakening(w, id) });
 
   // ---- Arms
   const kn = cannotKnight(world, id);
@@ -184,7 +184,7 @@ export function decisionsFor(world: World, id: string): Decision[] {
   const held = Object.values(world.armoury).find((g) => g.bondedTo === id);
   if (bonded) out.push({ key: 'caige', group: 'Arms', label: `Carries the Caige ${(bonded.detail ?? '').split(',')[0]}`.trim(), info: true, note: `since SY-${bonded.since.year}${held?.cdi !== undefined ? ` · ${held.form ?? ''} · CDI ${held.cdi.toFixed(3)} (${cdiWord(held.cdi)})${(held.forms ?? 1) > 1 ? ' · two forms' : ''} · ${held.souls?.length ?? 0} souls` : ''}` });
   else if (free.length) {
-    const g = cannotGrant(world, c);
+    const g = cannotGrant(world, c) ?? sceneUnderWay(world);
     out.push({
       key: 'caige', group: 'Arms', label: 'Grant a Caige', why: g,
       sub: free.map((cg): Decision => {
