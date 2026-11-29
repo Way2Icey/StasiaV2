@@ -15,6 +15,7 @@ import { ESTATE_SITES, quarterKind, SITE_KIND_LABEL, type SiteKind } from '../da
 import { QUARTER_ECONOMY, RESOURCE_LABEL, type Resource } from '../data/economy';
 import type { World } from './types';
 import { copyWorld } from './copy';
+import { addDeed } from './legacy';
 
 export interface Site {
   id: string;
@@ -136,7 +137,14 @@ export function strikeSite(input: World, siteId: string, kind: StrikeKind): Worl
   } else {
     logRecord(w, { kind: 'intrigue', type: 'intrigue', severity: 2, seat: 'spymaster', houseIds: [P, h], text: `Our people could not do it at ${site.name}: the guards were changed, or someone talked.`, effects });
   }
+  // Who did it is remembered: in secret, inside the house, unless it is traced.
+  const spy = seatHolder(w, P, 'spymaster');
+  const deed = kind === 'blast' ? `the burning of ${site.name}` : `the wrecking of ${site.name}`;
+  if (hit && !traced && spy) addDeed(w, spy.id, 'shadow', `Brought about ${deed}, House ${H}'s, and no one outside the house knows`, 2, true);
   if (traced) {
+    if (spy) addDeed(w, spy.id, 'infamy', `Blamed for ${deed}${hit ? '' : ', which failed'}`, hit ? 2 : 1);
+    const ruler = w.houses[P]?.rulerId;
+    if (ruler && hit) addDeed(w, ruler, 'infamy', `Ordered ${deed}, House ${H}'s`, 1);
     shiftRegard(w, h, P, def.regard * (hit ? 1 : 0.6));
     intel.wrongs.push({ by: P, against: h, text: kind === 'blast' ? `They blew up ${site.name}.` : `They wrecked ${site.name}.`, year: w.date.year });
     // Found out: the network that made it possible is the first thing they look for.
@@ -191,6 +199,8 @@ export function takenByRaid(w: World, rng: Rng, target: string, laneName: string
   const P = w.playerHouseId;
   if (!rng.chance(raidTraced(w, target))) return;
   shiftRegard(w, target, P, -15);
+  const gm = seatHolder(w, P, 'grandMaster');
+  if (gm) addDeed(w, gm.id, 'infamy', `Sent unmarked ships against House ${houseName(w, target)}'s convoys`, 1);
   ensureIntel(w).wrongs.push({ by: P, against: target, text: `Their ships, unmarked, took our convoy on the ${laneName} lane.`, year: w.date.year });
   logRecord(w, { kind: 'intrigue', type: 'intrigue', severity: 3, seat: 'grandMaster', houseIds: [P, target], text: `A crew of ours was recognised taking House ${houseName(w, target)}'s convoy on the ${laneName} lane. They know whose the unmarked ships are.` });
 }

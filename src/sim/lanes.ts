@@ -26,6 +26,7 @@ import { GOODS, RESOURCE_LABEL, type Good } from '../data/economy';
 import type { World } from './types';
 import type { GameDate } from './time';
 import { copyWorld } from './copy';
+import { addDeed } from './legacy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -586,6 +587,7 @@ export const partnersOf = (world: World, h: string) => (world.lanes?.compacts ??
 function signCompact(world: World, a: string, b: string, how: string) {
   if (compactOf(world, a, b)) return;
   world.lanes.compacts.push({ id: `tc${world.nextId++}`, a, b, since: world.date, traded: 0, orbit: {} });
+  for (const [us, them] of [[a, b], [b, a]] as const) { const envoy = seatHolder(world, us, 'envoy'); if (envoy) addDeed(world, envoy.id, 'statecraft', `Made the trade compact with House ${world.houses[them]?.name ?? them}`, 1); }
   world.lanes.offers = world.lanes.offers.filter((o) => !((o.from === a && b === world.playerHouseId) || (o.from === b && a === world.playerHouseId)));
   const P = world.playerHouseId;
   logRecord(world, { kind: 'world', type: 'politics', severity: 1, seat: a === P || b === P ? 'envoy' : undefined, houseIds: [a, b], text: a === P || b === P ? `We have a trade compact with ${H(world, a === P ? b : a)}: ${how}` : `${H(world, a)} and ${H(world, b)} have signed a trade compact.` });

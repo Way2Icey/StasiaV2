@@ -12,6 +12,7 @@ import { ensureIntel } from './turning';
 import { houseName } from './archon';
 import type { World } from './types';
 import { copyWorld } from './copy';
+import { addDeed } from './legacy';
 
 export interface Network {
   /** The house it is planted in. */
@@ -124,7 +125,10 @@ export function advanceNetworks(w: World, rng: Rng): void {
       continue;
     }
     n.phases++;
-    if (!war && n.depth < 3 && n.phases % PHASES_TO_DEEPEN === 0) n.depth++;
+    if (!war && n.depth < 3 && n.phases % PHASES_TO_DEEPEN === 0) {
+      n.depth++;
+      if (n.depth === 3) { const spy = seatHolder(w, n.for, 'spymaster'); if (spy) addDeed(w, spy.id, 'shadow', `Put people deep inside House ${houseName(w, n.house)}`, 1, true); }
+    }
   }
 }
 

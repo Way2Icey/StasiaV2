@@ -22,6 +22,7 @@ import { CULTURES } from '../data/cultures';
 import { addMark, bountyAccount, type Account } from './details';
 import type { Character, World } from './types';
 import { copyWorld } from './copy';
+import { addDeed } from './legacy';
 
 export type Terms = 'alive' | 'dead' | 'either';
 export const TERMS_LABEL: Record<Terms, string> = { alive: 'Alive', dead: 'Dead', either: 'Dead or alive' };
@@ -385,6 +386,7 @@ function confront(w: World, rng: Rng, b: Bounty, hs: Side, v: TargetView) {
 
   if (outcome === 'taken' || outcome === 'killed') {
     b.status = 'done'; b.outcome = outcome === 'taken' ? 'taken' : 'killed';
+    if (hs.c) addDeed(w, hs.c.id, 'duel', `${outcome === 'taken' ? 'Took' : 'Hunted down'} ${v.name} for the price on them`, b.reward >= 3000 ? 2 : 1);
     if (tc) {
       if (outcome === 'killed') kill(w, tc, w.date, `killed for a price posted by ${posterName(w, b.poster)}`);
       else if (b.poster.kind === 'house') { w.captives[tc.id] = { characterId: tc.id, heldBy: b.poster.houseId, since: w.date, interrogated: false, reason: 'leverage' }; effects.push(`Held by ${posterName(w, b.poster)}`); }

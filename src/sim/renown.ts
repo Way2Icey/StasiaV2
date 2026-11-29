@@ -23,6 +23,9 @@ export function renownOf(world: World, c: Character): number {
     for (const [k, n] of Object.entries(s)) v += (WEIGHT[k as keyof Season] ?? 0) * (n ?? 0) * fade;
   }
   for (const t of world.careers?.titles[c.id] ?? []) v += 6 * Math.pow(0.9, Math.max(0, now - t.year));
+  // Deeds the world knows of (not the house's secrets): a rich reign, a peace made, a blast traced, a price taken.
+  const deeds = (world as { legacy?: { deeds: Record<string, { weight: number; secret?: boolean; date: World['date'] }[]> } }).legacy?.deeds[c.id] ?? [];
+  for (const d of deeds) if (!d.secret) v += 1.5 * d.weight * Math.pow(0.9, Math.max(0, now - dateParts(d.date).year));
   if (c.seat === 'champion') v += 10;
   else if (c.seat === 'grandMaster') v += 8;
   else if (c.seat === 'highroy') v += 12;

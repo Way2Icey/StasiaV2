@@ -23,8 +23,9 @@ const othesOf = (w: World, h: string) => w.economy?.houses[h]?.stock.othes ?? 0;
 
 // ---------------------------------------------------------------- the shape of it
 
-export type DeedKind = 'duel' | 'battle' | 'command' | 'caige' | 'statecraft' | 'discovery' | 'service' | 'infamy';
-export interface Deed { date: GameDate; kind: DeedKind; text: string; weight: number }
+export type DeedKind = 'duel' | 'battle' | 'command' | 'caige' | 'statecraft' | 'discovery' | 'service' | 'infamy' | 'wealth' | 'shadow';
+/** A secret deed is known inside the house only: it counts in its Hall, not in anyone's fame or name. */
+export interface Deed { date: GameDate; kind: DeedKind; text: string; weight: number; secret?: boolean }
 
 export type Rank = 'knight' | 'knightCommander' | 'highKnight' | 'grandMarshal';
 export const RANK_LABEL: Record<Rank, string> = { knight: 'Knight', knightCommander: 'Knight Commander', highKnight: 'High Knight', grandMarshal: 'Grand Marshal' };
@@ -60,6 +61,8 @@ export interface LegacyState {
   ranks: Record<string, Rank>;
   hall: HallEntry[];
   annals: Record<string, { year: number; note?: string }>;
+  /** Each house's reign as it began: who, the house's worth then, and how long it has been in debt. */
+  reigns?: Record<string, { id: string; year: number; worth: number; debtYears: number }>;
   relics: Record<string, Relic>;
   archive: Record<string, { year: number; via: string }>;
   /** 0..100: how strongly the Drift moves through navisium in this age. */
@@ -86,17 +89,22 @@ const bump = (w: World, k: string, n = 1) => { const L = ensureLegacy(w); L.coun
 
 // ---------------------------------------------------------------- deeds and the names they earn
 
-export function addDeed(w: World, personId: string, kind: DeedKind, text: string, weight = 1): void {
+export function addDeed(w: World, personId: string, kind: DeedKind, text: string, weight = 1, secret = false): void {
   const c = w.characters[personId];
   if (!c) return;
   const L = ensureLegacy(w);
   touch(w, personId);
   const list = (L.deeds[personId] ??= []);
   if (list.some((d) => d.text === text && d.date.year === w.date.year)) return;
-  list.unshift({ date: w.date, kind, text, weight });
+  list.unshift({ date: w.date, kind, text, weight, ...(secret ? { secret: true } : {}) });
   if (list.length > 24) list.length = 24;
 }
 export const deedsOf = (w: World, id: string): Deed[] => ensureLegacy(w).deeds[id] ?? [];
+/** The deeds we can see: all of our own people's (secrets marked), only what the world knows of anyone else's. */
+export function visibleDeeds(w: World, id: string): (Deed & { label: string })[] {
+  const ours = w.characters[id]?.houseId === w.playerHouseId;
+  return deedsOf(w, id).filter((d) => ours || !d.secret).map((d) => ({ ...d, label: d.secret ? `${d.text} (known only to us)` : d.text }));
+}
 export const renownOf = (w: World, id: string): number => deedsOf(w, id).reduce((t, d) => t + (d.kind === 'infamy' ? d.weight * 0.5 : d.weight), 0);
 export const rankOf = (w: World, id: string): Rank | undefined => ensureLegacy(w).ranks[id];
 
@@ -109,12 +117,15 @@ const EPITHETS: Record<DeedKind, string[]> = {
   discovery: ['the Seeker', 'Finder of Lost Things', 'the Wanderer'],
   service: ['the Faithful', 'the Loyal', 'the Unfailing'],
   infamy: ['the Cruel', 'Oathbreaker', 'the Butcher', 'the Black'],
+  wealth: ['the Gilded', 'Goldhand', 'the Provider', 'the Rich'],
+  shadow: ['the Unseen', 'Whisper', 'the Quiet Hand', 'the Knife in the Dark'],
 };
 /** The name a person's deeds would earn them, if they have earned one. */
 export function earnedEpithet(w: World, c: Character, rng: Rng): string | null {
   if (c.name.epithet) return null;
-  const ds = deedsOf(w, c.id);
-  if (renownOf(w, c.id) < 5) return null;
+  // A name is given by those who know what you did: secret deeds earn none.
+  const ds = deedsOf(w, c.id).filter((d) => !d.secret);
+  if (ds.reduce((t, d) => t + (d.kind === 'infamy' ? d.weight * 0.5 : d.weight), 0) < 5) return null;
   const by: Partial<Record<DeedKind, number>> = {};
   for (const d of ds) by[d.kind] = (by[d.kind] ?? 0) + d.weight;
   const top = (Object.entries(by) as [DeedKind, number][]).sort((a, b) => b[1] - a[1])[0]![0];
@@ -284,6 +295,8 @@ export const ANNALS: Annal[] = [
   { id: 'driftLattice', title: 'A Word for It', text: 'The house\'s scholars found a name for where the Drift moves from.', hidden: true, check: (_w, L) => !!L.archive.dri5 },
   { id: 'driftName', title: 'A Name', text: 'The house learned what the Drift is called. It did not learn what it is.', hidden: true, check: (_w, L) => !!L.archive.dri6 },
   { id: 'treasury', title: 'A Treasury of Legend', text: 'A million othes in the coffers at once.', hidden: true, check: (w) => othesOf(w, P(w)) >= 1_000_000 },
+  { id: 'golden', title: 'A Golden Reign', text: 'A Highroy of ours made the house four times as rich as they found it.', check: (_w, L) => (L.counters.goldenReign ?? 0) >= 1 },
+  { id: 'lean', title: 'The Lean Years', text: 'A Highroy of ours left the house poorer than they found it.', hidden: true, check: (_w, L) => (L.counters.leanReign ?? 0) >= 1 },
   { id: 'debt', title: 'Out of the Spiral', text: 'The house fought its way out of a spiral of debt.', hidden: true, check: (_w, L) => (L.counters.debtWon ?? 0) >= 1 },
   { id: 'eras3', title: 'Three Ages', text: 'The house has lived through three named ages.', check: (_w, L) => L.eras.length >= 3 },
 ];
@@ -386,7 +399,95 @@ function watch(w: World): void {
     const span = y - L.counters[k]!;
     for (const n of [10, 20, 30, 40]) if (span === n && !L.seen[`${k}:${n}`]) { L.seen[`${k}:${n}`] = true; addDeed(w, rid, 'statecraft', `Held the house for ${n} years`, n >= 30 ? 4 : n >= 20 ? 3 : 2); }
   }
-  for (const s of w.story?.struggles ?? []) if (s.kind === 'debt' && s.ended?.won && !L.seen[`debt:${s.id}`]) { L.seen[`debt:${s.id}`] = true; bump(w, 'debtWon'); }
+  for (const s of w.story?.struggles ?? []) if (s.kind === 'debt' && s.ended?.won && !L.seen[`debt:${s.id}`]) {
+    L.seen[`debt:${s.id}`] = true; bump(w, 'debtWon');
+    const r = w.houses[P(w)]?.rulerId; if (r) addDeed(w, r, 'wealth', 'Brought the house out of a spiral of debt', 3);
+    const st = holderOf(w, P(w), 'steward'); if (st) addDeed(w, st.id, 'wealth', 'Kept the books that brought the house out of debt', 1);
+  }
+  reignChanges(w);
+}
+
+// ---------------------------------------------------------------- what a reign did to the house's wealth
+
+/** A house's worth: its coffers and its stores at their usual price. Credit for it goes mostly to the Highroy, and
+ *  a little to the Steward of the day. */
+function worthOf(w: World, h: string): number {
+  const e = w.economy?.houses[h];
+  if (!e) return 0;
+  const BASE: Record<string, number> = { navisium: 40, metals: 6, provisions: 4, fuel: 15, components: 60 };
+  return Object.entries(e.stock).reduce((t, [r, v]) => t + (r === 'othes' ? v : v * (BASE[r] ?? 0)), 0);
+}
+function holderOf(w: World, h: string, seat: string): Character | undefined {
+  for (const id in w.characters) { const c = w.characters[id]!; if (c.alive && c.houseId === h && c.seat === seat) return c; }
+  return undefined;
+}
+const houseLabel = (w: World, h: string) => `House ${w.houses[h]?.name ?? h}`;
+
+/** When a house changes Highroy, the old reign is judged by what it left in the coffers. */
+export function reignChanges(w: World): void {
+  const L = ensureLegacy(w);
+  const R = (L.reigns ??= {});
+  const y = year(w);
+  for (const h of Object.keys(w.houses)) {
+    const rid = w.houses[h]!.rulerId;
+    if (!rid) continue;
+    const r = R[h];
+    if (r && r.id === rid) continue;
+    const now = worthOf(w, h);
+    if (r && y - r.year >= 3 && w.characters[r.id]) {
+      const ratio = now / Math.max(2000, r.worth);
+      if (ratio >= 1.5) addDeed(w, r.id, 'wealth', `Left ${houseLabel(w, h)} ${ratio >= 3 ? 'far ' : ''}richer than they found it`, ratio >= 3 ? 3 : 2);
+      else if (ratio <= 0.6 || (w.economy?.houses[h]?.stock.othes ?? 0) < 0) {
+        addDeed(w, r.id, 'infamy', `Left ${houseLabel(w, h)} poorer than they found it`, 2);
+        if (h === P(w)) bump(w, 'leanReign');
+      }
+    }
+    R[h] = { id: rid, year: y, worth: now, debtYears: 0 };
+  }
+}
+
+/** Each year: a reign that has doubled the house's wealth, or let it fall into debt, is spoken of. */
+export function judgeReigns(w: World): void {
+  const L = ensureLegacy(w);
+  const y = year(w);
+  for (const [h, r] of Object.entries(L.reigns ?? {})) {
+    if (!w.houses[h] || w.houses[h]!.rulerId !== r.id) continue;
+    const othes = w.economy?.houses[h]?.stock.othes ?? 0;
+    r.debtYears = othes < 0 ? r.debtYears + 1 : 0;
+    const steward = holderOf(w, h, 'steward');
+    if (r.debtYears === 2 && !L.seen[`lean:${r.id}`]) {
+      L.seen[`lean:${r.id}`] = true;
+      addDeed(w, r.id, 'infamy', `Let ${houseLabel(w, h)} fall into debt`, 2);
+      if (steward) addDeed(w, steward.id, 'infamy', 'Kept the books while the house fell into debt', 1);
+    }
+    const ratio = worthOf(w, h) / Math.max(2000, r.worth);
+    const years = y - r.year;
+    if (ratio >= 2 && years >= 2 && !L.seen[`rich2:${r.id}`]) {
+      L.seen[`rich2:${r.id}`] = true;
+      addDeed(w, r.id, 'wealth', `Doubled the wealth of ${houseLabel(w, h)} in ${years} years`, 3);
+      if (steward) addDeed(w, steward.id, 'wealth', 'Kept the coffers while they doubled', 1);
+    }
+    if (ratio >= 4 && years >= 4 && !L.seen[`rich4:${r.id}`]) {
+      L.seen[`rich4:${r.id}`] = true;
+      addDeed(w, r.id, 'wealth', `Made ${houseLabel(w, h)} rich beyond its fathers' dreams`, 4);
+      if (steward) addDeed(w, steward.id, 'wealth', 'Steward of a golden reign', 2);
+      if (h === P(w)) bump(w, 'goldenReign');
+    }
+  }
+}
+
+/** Each year: an ambassador who has kept their post five or ten years is spoken of at home. */
+function embassyYears(w: World): void {
+  const L = ensureLegacy(w);
+  const y = year(w);
+  for (const e of Object.values((w as { embassies?: Record<string, { host: string; guest: string; ambassadorId: string | null; since?: GameDate }> }).embassies ?? {})) {
+    if (!e.ambassadorId || !e.since || !w.characters[e.ambassadorId]?.alive) continue;
+    const span = y - dateParts(e.since).year;
+    for (const n of [5, 10]) if (span >= n && !L.seen[`amb:${e.ambassadorId}:${e.host}:${n}`]) {
+      L.seen[`amb:${e.ambassadorId}:${e.host}:${n}`] = true;
+      addDeed(w, e.ambassadorId, 'statecraft', `Ambassador to ${houseLabel(w, e.host)} for ${n} years`, n >= 10 ? 2 : 1);
+    }
+  }
 }
 
 /** Relics work on the house: a Reliquary is prestige, a Keepring steadies its bearer. */
@@ -420,6 +521,8 @@ export function advanceLegacy(w: World, rng: Rng, crossed: { phases: number; orb
   let promoted: Character[] = [];
   if (crossed.orbits > 0) checkAnnals(w);
   if (crossed.years > 0) {
+    judgeReigns(w);
+    embassyYears(w);
     driftYear(w, rng);
     promoted = promote(w, rng);
     relicYear(w);

@@ -8,7 +8,7 @@ import { Go, Panel, PersonById } from './links';
 import { ArchonHouseLink } from './archon';
 import { Term } from './tip';
 import { ascent, giftRelic } from '../sim/arcs_legacy';
-import { ANNALS, ensureLegacy, knownOf, RANK_LABEL, readRelic, relicsOf, renownOf, deedsOf, rankOf, type Relic } from '../sim/legacy';
+import { ANNALS, ensureLegacy, knownOf, RANK_LABEL, readRelic, relicsOf, renownOf, deedsOf, rankOf, visibleDeeds, type Relic } from '../sim/legacy';
 import { cannotTable, liveHouses, tableMotion, exarchonOf } from '../sim/archon';
 import { FRAGMENTS, SLANT_LABEL, THREADS, fragmentsOf, type ThreadId } from '../data/archive';
 import type { Character, World } from '../sim/types';
@@ -89,13 +89,13 @@ function HallTab() {
 
 function LivingRow({ c }: { c: Character }) {
   const world = useWorld();
-  const ds = deedsOf(world, c.id);
+  const ds = visibleDeeds(world, c.id);
   const r = rankOf(world, c.id);
   return (
     <tr>
       <td><PersonById id={c.id} /></td>
       <td>{r ? RANK_LABEL[r] : <span className="muted">—</span>}</td>
-      <td style={{ fontSize: 12 }}>{ds.slice(0, 3).map((d) => d.text).join('; ') || <span className="muted">—</span>}{ds.length > 3 ? <span className="muted"> and {ds.length - 3} more</span> : null}</td>
+      <td style={{ fontSize: 12 }}>{ds.slice(0, 3).map((d) => d.label).join('; ') || <span className="muted">—</span>}{ds.length > 3 ? <span className="muted"> and {ds.length - 3} more</span> : null}</td>
       <td className="mono" style={{ textAlign: 'right' }}>{Math.round(renownOf(world, c.id))}</td>
     </tr>
   );
@@ -250,13 +250,13 @@ function AscentTab() {
 /** On a person's page: rank and deeds. */
 export function DeedsLine({ id }: { id: string }) {
   const world = useWorld();
-  const ds = deedsOf(world, id);
+  const ds = visibleDeeds(world, id);
   const r = rankOf(world, id);
   if (!ds.length && !r) return null;
   return (
     <div className="body" style={{ fontSize: 12 }}>
       {r ? <strong>{RANK_LABEL[r]}. </strong> : null}
-      {ds.length ? <span>Remembered for: {ds.slice(0, 4).map((d) => d.text).join('; ')}{ds.length > 4 ? `; and ${ds.length - 4} more` : ''}.</span> : null}
+      {ds.length ? <span>Remembered for: {ds.slice(0, 4).map((d) => d.label).join('; ')}{ds.length > 4 ? `; and ${ds.length - 4} more` : ''}.</span> : null}
     </div>
   );
 }

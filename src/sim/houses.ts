@@ -19,6 +19,8 @@ import { displayName } from './names';
 import { absoluteCycle, CYCLES_PER_YEAR, type GameDate } from './time';
 import type { Character, World } from './types';
 import { copyWorld } from './copy';
+import { addDeed } from './legacy';
+import { seatHolder } from './query';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -275,6 +277,7 @@ export function makePeace(input: World, h: string): World {
     const P = w.playerHouseId;
     record(w, P, { resource: 'othes', amount: -REPARATIONS, label: `Reparations to ${H(w, h)}`, kind: 'court' });
     shiftRelation(w, h, P, 35); shiftRelation(w, P, h, 20);
+    const envoy = seatHolder(w, P, 'envoy'); if (envoy) addDeed(w, envoy.id, 'statecraft', `Made the peace with ${H(w, h)}`, 2);
     logRecord(w, { kind: 'council', type: 'decision', severity: 2, houseIds: [P, h], text: `We paid ${H(w, h)} ${fmt(REPARATIONS)} othes in reparations to end the feud.` });
   });
 }

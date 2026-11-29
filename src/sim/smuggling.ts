@@ -20,6 +20,7 @@ import { addCycles, type GameDate } from './time';
 import type { Character, World } from './types';
 import type { Convoy } from './lanes';
 import { copyWorld } from './copy';
+import { addDeed, ensureLegacy } from './legacy';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
@@ -102,6 +103,10 @@ export function runDone(world: World, rng: Rng, c: Convoy, fate: 'arrived' | 'se
   const name = displayName(who.name);
   if (fate === 'arrived') {
     shiftMood(who, 8);
+    const L = ensureLegacy(world);
+    const runs = (L.counters[`runs:${who.id}`] = (L.counters[`runs:${who.id}`] ?? 0) + 1);
+    if (runs === 3) addDeed(world, who.id, 'shadow', `Ran ${SMUGGLE_LABEL[s.goods]} through the lanes three times, and was never caught`, 2, true);
+    if (runs === 10) addDeed(world, who.id, 'infamy', 'Known in every port of the Reach as a runner', 2);
     if (s.goods === 'caige') {
       const id = `cg${world.nextId++}`;
       world.armoury[id] = { id, name: `${rng.pick(['Grey', 'Night', 'Salt', 'Black', 'Quiet'])} ${rng.pick(['Debt', 'Lantern', 'Oath', 'Thorn', 'Hymn'])}`, type: rng.pick(['magnetic', 'gravitic', 'kinetic'] as never[]), band: rng.pick(['frostpoint', 'bluewake'] as never[]), houseId: house, found: world.date, foundAt: { planetId: c.from, sectorId: c.from }, bondedTo: who.id, stability: 55 } as never;
@@ -119,6 +124,7 @@ export function runDone(world: World, rng: Rng, c: Convoy, fate: 'arrived' | 'se
   }
   if (fate !== 'seized') return;
   // Caught.
+  addDeed(world, who.id, 'infamy', `Caught running ${SMUGGLE_LABEL[s.goods]}`, 1);
   who.flags.push({ id: 'disgraced', since: world.date, until: addCycles(world.date, 800), detail: `caught running ${SMUGGLE_LABEL[s.goods]}` });
   shiftMood(who, -15);
   const st = world.houses[house]!.standing;
