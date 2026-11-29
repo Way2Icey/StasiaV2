@@ -903,6 +903,88 @@ const VOICE: Partial<Record<SpeciesId, { open: Record<Exclude<Outcome, 'disaster
     },
     close: ['In time, all things.', 'From below.'],
   },
+  // 9.31: the peoples of the other houses.
+  human: {
+    open: {
+      triumph: ['Everything you wanted, and a little more.', 'It went better than I had any right to hope.'],
+      success: ['It is done.', 'I have what we came for.'],
+      partial: ['Some of it. Not enough.', 'A mixed return, I am afraid.'],
+      failure: ['It went badly. I will tell you all of it.', 'Nothing to show.'],
+    },
+    close: ['Your servant.', 'For the House.'],
+  },
+  varngotha: {
+    open: {
+      triumph: ['It is taken. All of it.', 'The ordeal is passed.'],
+      success: ['It is done.', 'Enough.'],
+      partial: ['Part. The rest will come.', 'Not all.'],
+      failure: ['Nothing. I carry it.', 'I failed. It will be marked.'],
+    },
+    close: ['Marked.', 'So it stands.'],
+  },
+  azurian: {
+    open: {
+      triumph: ['They were glad to tell me, in the end.', 'Every door opened, and kindly.'],
+      success: ['A courteous success.', 'We came to an understanding.'],
+      partial: ['They were cautious. Understandably.', 'Some agreement; much still open.'],
+      failure: ['They would not be moved. I tried.', 'No meeting of minds.'],
+    },
+    close: ['In good faith.', 'With respect.'],
+  },
+  myrelic: {
+    open: {
+      triumph: ['The account is complete and the sources agree.', 'Every question has its answer.'],
+      success: ['The evidence is sufficient.', 'Most of the record is recovered.'],
+      partial: ['The record is fragmentary.', 'Some of it; the rest is conjecture.'],
+      failure: ['The sources are silent.', 'Nothing that would stand.'],
+    },
+    close: ['For the archive.', 'Noted, with sources.'],
+  },
+  velarai: {
+    open: {
+      triumph: ['It came together beautifully.', 'Everything is clear now, and it sounds right.'],
+      success: ['I heard what I needed to hear.', 'It went well, quietly.'],
+      partial: ['Half the song. I could not find the rest.', 'Something is still out of tune.'],
+      failure: ['It did not come right. I am sorry.', 'Nothing rang true.'],
+    },
+    close: ['Gently, always.', 'With care.'],
+  },
+  tavari: {
+    open: {
+      triumph: ['It all fell into place, as weight does.', 'Every line led true.'],
+      success: ['The way was clear enough.', 'It settled where it should.'],
+      partial: ['Some of it settled. Some is still adrift.', 'The balance is not yet right.'],
+      failure: ['Nothing would hold.', 'The ground gave way.'],
+    },
+    close: ['Lightly.', 'In stillness.'],
+  },
+  korenite: {
+    open: {
+      triumph: ['Specification met in every part.', 'Built true, end to end.'],
+      success: ['Done to tolerance.', 'It holds.'],
+      partial: ['Out of tolerance in places.', 'Half the assembly.'],
+      failure: ['It did not hold. Fault found, and it is mine.', 'Nothing usable.'],
+    },
+    close: ['Forged.', 'The work is the word.'],
+  },
+  murnath: {
+    open: {
+      triumph: ['Every thread is gathered, and the weave holds.', 'The whole pattern, laid out.'],
+      success: ['Most of the pattern is clear.', 'The threads hold.'],
+      partial: ['Loose threads. Some of it unravelled.', 'A partial weave.'],
+      failure: ['The threads broke.', 'Nothing to weave.'],
+    },
+    close: ['Woven and set.', 'From the high loom.'],
+  },
+  draychi: {
+    open: {
+      triumph: ['Fixed. All of it. Took the long way, but fixed.', 'Everything we went for, and the spares.'],
+      success: ['Job done.', 'It works.'],
+      partial: ['Half fixed. Needs another go.', 'Got some of it working.'],
+      failure: ['Broke. Could not fix it.', 'Nothing doing.'],
+    },
+    close: ['Tools down.', 'Shell on.'],
+  },
 };
 
 function report(world: World, m: Mission, leader: Character, outcome: Exclude<Outcome, 'disaster'>, rng: Rng): string {

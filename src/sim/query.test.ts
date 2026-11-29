@@ -19,9 +19,9 @@ describe('queries', () => {
     expect(superiorOf(w, aurel)).toBeUndefined();
     expect(superiorOf(w, byName('Ser Calder Rhosk'))?.id).toBe(aurel.id);
     expect(subordinatesOf(w, aurel).map((c) => c.name.given)).toContain('Deyric');
-    // Every living person except the four rulers answers to someone.
+    // Every living person except the rulers answers to someone.
     const rootless = Object.values(w.characters).filter((c) => c.alive && !superiorOf(w, c));
-    expect(rootless).toHaveLength(4);
+    expect(rootless).toHaveLength(Object.keys(w.houses).length);
   });
   it('links places, holders and overseers', () => {
     expect(sectorsControlledBy(w, 'alerion:vanthos').length).toBe(3);

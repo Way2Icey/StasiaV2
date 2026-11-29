@@ -42,21 +42,54 @@ export const OFFMAP: Record<string, { name: string; note: string }> = {
 
 export interface Lane { id: string; a: string; b: string; cycles: number; /** 0..1: how far from anyone's patrols. */ wild: number }
 
-const CAPS = ['alerion-prime', 'serath-reach', 'shaaliin-lyreth', 'torvann-ashfall'];
 const L = (a: string, b: string, cycles: number, wild: number): Lane => ({ id: [a, b].sort().join('~'), a, b, cycles, wild });
+// The Archon's map (9.31: all eighteen capitals). Every capital has a lane to the Exchange Docks and to the
+// Numarade Reserve; between houses, lanes run to their neighbours. Four regions: the old core round the Docks
+// (Lumen, Azure, Myrai, Vahler, Mull); Alerion and Serath beside it; the forge-worlds to spinward (Doven,
+// Koren, Murnath, Varn'Gotha); the martial rim (Torvann, Endama, TheaSzar); and the wet worlds (Myr, Gholari,
+// Tavareen, Shaaliin). The rim and the wet worlds open on the Outer Reach. The first four capitals' lanes are
+// as they were.
+const EDGES: [string, string, number, number][] = [
+  // Alerion, Serath, Shaaliin, Torvann (as before)
+  ['alerion-prime', 'serath-reach', 6, 0.15], ['alerion-prime', 'shaaliin-lyreth', 8, 0.3], ['alerion-prime', 'torvann-ashfall', 10, 0.35],
+  ['serath-reach', 'shaaliin-lyreth', 8, 0.3], ['serath-reach', 'torvann-ashfall', 10, 0.4], ['shaaliin-lyreth', 'torvann-ashfall', 10, 0.45],
+  // The old core
+  ['lumen-exalt', 'azure-tribunal', 6, 0.1], ['lumen-exalt', 'myrai-athenaeum', 6, 0.12], ['lumen-exalt', 'mull-prime', 8, 0.15], ['lumen-exalt', 'alerion-prime', 8, 0.15],
+  ['lumen-exalt', 'theaszar-academae', 8, 0.2], ['azure-tribunal', 'vahler-concord', 6, 0.12], ['azure-tribunal', 'myrai-athenaeum', 6, 0.1],
+  ['vahler-concord', 'myrai-athenaeum', 6, 0.12], ['myrai-athenaeum', 'alerion-prime', 8, 0.2], ['vahler-concord', 'tavareen-hightavar', 8, 0.25],
+  ['azure-tribunal', 'serath-reach', 8, 0.2],
+  // The forge-worlds
+  ['doven-underforge', 'koren-anvil', 6, 0.2], ['doven-underforge', 'murnath-spire', 6, 0.18], ['doven-underforge', 'mull-prime', 6, 0.15],
+  ['koren-anvil', 'murnath-spire', 6, 0.22], ['koren-anvil', 'varngotha-gorhan', 8, 0.35], ['doven-underforge', 'varngotha-gorhan', 8, 0.3],
+  ['murnath-spire', 'alerion-prime', 10, 0.3], ['mull-prime', 'myr-tidehold', 8, 0.25],
+  // The martial rim
+  ['torvann-ashfall', 'endama-sanctum', 8, 0.35], ['endama-sanctum', 'theaszar-academae', 8, 0.3], ['theaszar-academae', 'torvann-ashfall', 10, 0.35],
+  ['varngotha-gorhan', 'torvann-ashfall', 10, 0.45], ['endama-sanctum', 'varngotha-gorhan', 10, 0.45], ['theaszar-academae', 'myr-tidehold', 10, 0.35],
+  // The wet worlds
+  ['myr-tidehold', 'gholari-grove', 6, 0.2], ['myr-tidehold', 'tavareen-hightavar', 8, 0.25], ['gholari-grove', 'tavareen-hightavar', 6, 0.2],
+  ['gholari-grove', 'shaaliin-lyreth', 8, 0.3], ['tavareen-hightavar', 'shaaliin-lyreth', 8, 0.35], ['gholari-grove', 'murnath-spire', 10, 0.35],
+];
+/** Lane cycles to the Docks and to the Reserve: the core near, the rim far. */
+const HUB: [string, number, number][] = [
+  ['alerion-prime', 6, 6], ['serath-reach', 6, 8], ['shaaliin-lyreth', 8, 8], ['torvann-ashfall', 8, 10],
+  ['lumen-exalt', 4, 6], ['azure-tribunal', 4, 6], ['myrai-athenaeum', 6, 6], ['vahler-concord', 6, 6], ['mull-prime', 6, 8],
+  ['doven-underforge', 6, 8], ['koren-anvil', 8, 8], ['murnath-spire', 8, 8], ['varngotha-gorhan', 10, 10],
+  ['endama-sanctum', 10, 10], ['theaszar-academae', 8, 8], ['myr-tidehold', 8, 8], ['gholari-grove', 8, 10], ['tavareen-hightavar', 8, 10],
+];
+/** Capitals with a lane out to the Outer Reach. */
+const REACH: [string, number, number][] = [
+  ['torvann-ashfall', 10, 0.85], ['shaaliin-lyreth', 12, 0.75], ['endama-sanctum', 10, 0.8], ['varngotha-gorhan', 10, 0.85],
+  ['tavareen-hightavar', 12, 0.75], ['myr-tidehold', 12, 0.8],
+];
 export const LANES: Lane[] = [
-  L('alerion-prime', 'serath-reach', 6, 0.15),
-  L('alerion-prime', 'shaaliin-lyreth', 8, 0.3),
-  L('alerion-prime', 'torvann-ashfall', 10, 0.35),
-  L('serath-reach', 'shaaliin-lyreth', 8, 0.3),
-  L('serath-reach', 'torvann-ashfall', 10, 0.4),
-  L('shaaliin-lyreth', 'torvann-ashfall', 10, 0.45),
-  ...CAPS.map((c, i) => L(c, 'exchange', [6, 6, 8, 8][i]!, 0.15)),
-  ...CAPS.map((c, i) => L(c, 'reserve', [6, 8, 8, 10][i]!, 0.1)),
-  L('reach', 'torvann-ashfall', 10, 0.85),
-  L('reach', 'shaaliin-lyreth', 12, 0.75),
+  ...EDGES.map(([a, b, c, w]) => L(a, b, c, w)),
+  ...HUB.map(([c, ex]) => L(c, 'exchange', ex, 0.15)),
+  ...HUB.map(([c, , res]) => L(c, 'reserve', res, 0.1)),
+  ...REACH.map(([c, cy, w]) => L('reach', c, cy, w)),
   L('reach', 'exchange', 12, 0.8),
 ];
+/** Capitals with a lane from the Reach. */
+const REACH_CAPS = REACH.map(([c]) => c);
 export const LANE_BY_ID: Record<string, Lane> = Object.fromEntries(LANES.map((l) => [l.id, l]));
 export function laneBetween(a: string, b: string): Lane | undefined { return LANE_BY_ID[[a, b].sort().join('~')]; }
 
@@ -300,7 +333,9 @@ function generate(world: World, rng: Rng) {
   for (let i = 0; i < runs; i++) {
     const fromReach = rng.chance(0.5);
     const g: Good = fromReach ? rng.pick(['metals', 'metals', 'components', 'fuel'] as const) : rng.pick(GOODS);
-    const to = fromReach ? rng.pick(['torvann-ashfall', 'shaaliin-lyreth', 'exchange']) : rng.pick(CAPS);
+    const caps = Object.values(world.houses).map((h) => h.capitalPlanetId).filter((c) => world.planets[c]);
+    const reachable = REACH_CAPS.filter((c) => world.planets[c]);
+    const to = fromReach ? rng.pick([...reachable, 'exchange']) : rng.pick(caps);
     const value = rng.int(1500, 6000);
     const price = world.economy?.market[g]?.price ?? 10;
     launch(world, rng, { owner: 'free', kind: 'ore', good: g, qty: Math.max(1, Math.round(value / price)), from: fromReach ? 'reach' : 'exchange', to, crew: rng.int(8, 20), contraband: rng.chance(0.15) });

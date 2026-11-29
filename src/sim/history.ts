@@ -54,7 +54,8 @@ export function writeHistory(w: World, fresh: boolean): void {
   const prestigeBonus: Record<string, number> = {};
   const bump = (id: string, by: number) => { prestigeBonus[id] = (prestigeBonus[id] ?? 0) + by; };
   while (y < start) {
-    const pool = y + 45 >= start ? great.filter((h) => !h.simulated) : great;
+    const late = great.filter((h) => !h.simulated);
+    const pool = y + 45 >= start && late.length ? late : great;
     const h = rng.weighted(pool.map((x) => [x, x.might + rng.next() * 0.4] as const));
     const sp = h.species;
     const ageAt = rng.int(Math.max(40, SPECIES[sp].adulthood + 15), Math.round(SPECIES[sp].lifespan[0] * 0.8));

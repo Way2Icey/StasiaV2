@@ -70,7 +70,7 @@ export const HULL: Record<Hull, { label: string; power: number }> = {
 export const HUNT_COST = 600;
 export const HUNT_CYCLES = CYCLES_PER_PHASE * 2;
 
-const SPECIES: SpeciesId[] = ['fokari', 'thessari', 'doven', 'gholari', 'serathi', 'torvann', 'shaaliin'];
+const SPECIES: SpeciesId[] = ['fokari', 'thessari', 'doven', 'gholari', 'serathi', 'torvann', 'shaaliin', 'human', 'human', 'korenite', 'draychi', 'murnath', 'tavari'];
 const EPITHETS = ['the Knife', 'Half-Hand', 'the Quiet', 'Saltjaw', 'the Widow', 'Ninefingers', 'the Tally', 'Black Lantern', 'the Ferryman', 'Old Rust', 'the Debt', 'Copper-Eye'];
 
 function personName(rng: Rng): string {

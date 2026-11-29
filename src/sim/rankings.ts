@@ -126,7 +126,8 @@ function measure(w: World, id: string, cal: Calibration): Record<RankKey, Part[]
   const est = !sim;
   return {
     power: [
-      { label: 'Soldiers', value: soldiers, shown: fmt(soldiers) },
+      // Man for man they are not the same: a Varn'Gotha or a Torvann monk is worth more than a levy.
+      { label: 'Soldiers', value: soldiers * pr.quality, shown: fmt(soldiers) },
       { label: 'Fleet', value: fleet, shown: fmt(fleet) },
       { label: 'Wars won and lost, ten years', value: won * 2 - lost * 2 + 4, shown: `${won} won · ${lost} lost` },
       { label: 'Dread', value: dread, shown: `${dread}`, estimate: est },

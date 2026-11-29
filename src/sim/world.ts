@@ -5,7 +5,9 @@ import { advanceQuests } from './quests';
 import { CULTURES } from '../data/cultures';
 import { SLICE_HOUSES } from '../data/houses';
 import { SLICE_PLANETS } from '../data/planets';
+import { CANON_PEOPLE } from '../data/archon_houses';
 import { SPECIES } from '../data/species';
+import { profileOf } from '../data/profiles';
 import { createCharacter, focusForSeat, type CharacterSpec } from './characters';
 import { Rng } from './rng';
 import { makeDate } from './time';
@@ -59,8 +61,8 @@ export interface NewGame {
   house?: string;
 }
 
-/** The houses that can be played now. */
-export const PLAYABLE_HOUSES = ['alerion', 'torvann', 'serath', 'shaaliin'];
+/** The houses that can be played now: every house of the Archon (9.31). */
+export const PLAYABLE_HOUSES = SLICE_HOUSES.map((h) => h.id);
 
 export function createWorld(seed: string = DEFAULT_SEED, opts: NewGame = {}): World {
   const rng = Rng.fromSeed(seed);
@@ -156,7 +158,7 @@ export function createWorld(seed: string = DEFAULT_SEED, opts: NewGame = {}): Wo
   }
 
   populateAlerion(world, rng);
-  for (const id of ['torvann', 'serath', 'shaaliin']) populateRivalHouse(world, rng, id);
+  for (const h of SLICE_HOUSES) if (h.id !== 'alerion') populateRivalHouse(world, rng, h.id);
   for (const p of SLICE_PLANETS) populatePlanet(world, rng, p.id);
 
   const ph = world.houses[player]!;
@@ -195,7 +197,7 @@ export function createWorld(seed: string = DEFAULT_SEED, opts: NewGame = {}): Wo
   ensurePlaces(world);
   ensureRealm(world);
   ensureStory(world);
-  if (ensureArchon(world)) writeHistory(world, true);
+  if (ensureArchon(world)) { writeHistory(world, true); if (seatHistoricExarchon(world, rng)) { ensureKnowledge(world); ensureMood(world); } }
   ensureWar(world);
   ensureRegisterNow(world);
   ensureScenes(world);
@@ -299,6 +301,17 @@ function populateRivalHouse(world: World, rng: Rng, houseId: string) {
   const ruler = createCharacter(world, rng, {
     houseId, familyId: ruling.id, species: ruling.species, role: 'Highroy', focus: 'ruler', seat: 'highroy', tier: 'full', location,
   });
+  // The people the vault names come first, and keep the seats canon gives them.
+  const canon = CANON_PEOPLE.filter((p) => p.houseId === houseId);
+  for (const p of canon) {
+    const sector = p.at ? planet.sectors.find((s) => s.id === `${planet.id}:${p.at}`) ?? seatSector : seatSector;
+    createCharacter(world, rng, {
+      houseId, familyId: familyId(houseId, p.family), species: p.species, role: p.role, focus: p.focus, tier: 'full', sex: p.sex, age: p.age,
+      location: { planetId: planet.id, sectorId: sector.id }, name: { given: p.given }, ...(p.seat ? { seat: p.seat } : {}),
+      ...(p.traits ? { traits: p.traits } : {}), ...(p.flags ? { flags: p.flags } : {}), ...(p.resonance ? { resonance: p.resonance } : {}),
+    });
+  }
+  const taken = new Set(canon.map((p) => p.seat).filter(Boolean));
   house.rulerId = ruler.id;
   const sp = SPECIES[ruling.species];
   createCharacter(world, rng, {
@@ -310,16 +323,44 @@ function populateRivalHouse(world: World, rng: Rng, houseId: string) {
   }
 
   for (const seat of RIVAL_SEATS) {
+    if (taken.has(seat)) continue;
     // Top seats mostly go to the ruling family's inner circle.
     const fam = rng.chance(0.35) ? ruling : rng.pick(others);
     createCharacter(world, rng, {
       houseId, familyId: fam.id, species: fam.species, role: SEAT_TITLE[seat], focus: focusForSeat(seat), seat, tier: 'full', location,
     });
   }
-  for (let i = 0; i < 3; i++) {
+  // Knights by what the house is known for: TheaSzar's academies field many, Vahler hardly any.
+  const pr = profileOf(houseId);
+  const knights = Math.max(2, Math.min(14, Math.round(3 * pr.knights * pr.pop ** 0.5)));
+  for (let i = 0; i < knights; i++) {
     const fam = rng.pick(others);
     createCharacter(world, rng, { houseId, familyId: fam.id, species: fam.species, role: 'Knight', focus: 'knight', tier: 'full', location });
   }
+}
+
+/** The Exarchon history leaves in the chair, made a living person of their house when that house is simulated. */
+function seatHistoricExarchon(world: World, rng: Rng): boolean {
+  const a = world.archon;
+  const ex = a?.numarade.exarchon;
+  if (!a || !ex || ex.personId || !world.houses[ex.houseId]) return false;
+  const house = world.houses[ex.houseId]!;
+  const ruling = Object.values(world.families).find((f) => f.houseId === house.id && f.ruling);
+  const planet = world.planets[house.capitalPlanetId];
+  if (!ruling || !planet) return false;
+  const sp = SPECIES[ex.species] ? ex.species : ruling.species;
+  const age = Math.max(SPECIES[sp].adulthood + 20, world.date.year - ex.born);
+  const c = createCharacter(world, rng, {
+    houseId: house.id, familyId: ruling.id, species: sp, role: 'Exarchon', focus: 'ruler', tier: 'full', age,
+    location: { planetId: planet.id, sectorId: planet.sectors[0]!.id }, name: { given: ex.name.split(' ')[0]! },
+    traits: [{ id: 'courtier' }, { id: 'ambitious' }],
+  });
+  const was = ex.name;
+  ex.personId = c.id;
+  ex.name = displayName(c.name);
+  ex.born = world.date.year - age;
+  if (was !== ex.name) for (const e of a.history) if (e.text.includes(was)) e.text = e.text.split(was).join(ex.name);
+  return true;
 }
 
 // ---------------------------------------------------------------- commoners and overseers

@@ -36,8 +36,9 @@ describe('war', () => {
     const ours = formationsOf(w, w.playerHouseId);
     expect(ours.map((f) => f.kind).sort()).toEqual(['company', 'fleet', 'legion']);
     for (const f of ours) expect(w.characters[f.commanderId!]?.houseId).toBe(w.playerHouseId);
+    // Every house is simulated now: theirs are led by their own people too.
     const theirs = formationsOf(w, 'lumen')[0]!;
-    expect(theirs.commanderName).toBeTruthy();
+    expect(w.characters[theirs.commanderId!]?.houseId).toBe('lumen');
   });
 
   it('a war we declare is fought on fronts, with battles of ours, and ends in terms', () => {
@@ -73,17 +74,23 @@ describe('war', () => {
     expect(w.war!.wars.find((x) => x.id === id)!.status).toBe('ended');
   });
 
-  it('every term can be applied, and taking a register world makes it ours', () => {
+  it('every term can be applied, and a world beyond their capital becomes ours', () => {
     for (const g of ['tribute', 'reparations', 'humble', 'relic', 'hostage', 'world', 'vassal'] as const) {
       const w = structuredClone(createWorld('terms'));
       const rng = new Rng(w.rng);
-      const war = startWar(w, rng, { attacker: w.playerHouseId, defender: 'murnath', goal: g, rung: 'war' });
+      const war = startWar(w, rng, { attacker: w.playerHouseId, defender: 'lumen', goal: g, rung: 'war' });
       war.status = 'ended';
       war.result = { winner: 'attackers', text: 'test', date: w.date };
       const planets = Object.keys(w.planets).length;
+      const beyond = w.archon!.houses.lumen!.beyond!;
       applyTerms(w, rng, war, g);
-      if (g === 'world') expect(Object.keys(w.planets).length).toBe(planets + 1);
-      if (g === 'vassal') expect(w.war!.liege.murnath).toBe(w.playerHouseId);
+      if (g === 'world') {
+        expect(Object.keys(w.planets).length).toBe(planets + 1);
+        expect(w.archon!.houses.lumen!.beyond).toBe(beyond - 1);
+        // Lumen's holdings shrink by the world's share.
+        expect(w.economy.houses.lumen!.boons.some((b) => / ceded to House /.test(b.label) && (b.flow.othes ?? 0) < 0)).toBe(true);
+      }
+      if (g === 'vassal') expect(w.war!.liege.lumen).toBe(w.playerHouseId);
       if (g === 'tribute') expect(w.war!.tributes.length).toBe(1);
     }
   });

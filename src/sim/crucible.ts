@@ -338,15 +338,16 @@ const SITES: [string, PrizeKind, string][] = [
 function draw(w: World, rng: Rng) {
   const year = dateParts(w.date).year;
   const P = w.playerHouseId;
-  const real = Object.keys(w.houses).filter((h) => rng.chance(h === P ? 0.7 : 0.75) || (h === P && w.treasury?.bribed === year));
   const n = 5 + Math.floor(rng.next() * 4);
-  // The rest come from the register: the Great Houses most years, the Minor when they can.
-  const pool = Object.values(w.archon?.houses ?? {}).filter((h) => !h.ended && !w.houses[h.id]);
+  // We are drawn most years (always, if the Numarade has been paid). The rest are drawn from every house, the
+  // Great Houses twice as often as the Minor; houses on the register but not simulated in full come as guests.
+  const real: string[] = rng.chance(0.7) || w.treasury?.bribed === year ? [P] : [];
+  const pool = Object.values(w.archon?.houses ?? {}).filter((h) => !h.ended && h.id !== P && (w.houses[h.id] || !h.simulated));
   const guests: string[] = [];
-  while (guests.length < Math.max(0, n - real.length) && pool.length) {
-    const g = rng.weighted(pool.map((h) => [h, h.might * (h.tier === 'great' ? 2 : 1)] as const));
+  while (real.length + guests.length < n && pool.length) {
+    const g = rng.weighted(pool.map((h) => [h, (w.houses[h.id] ? 1 : h.might) * (h.tier === 'great' ? 2 : 1)] as const));
     pool.splice(pool.indexOf(g), 1);
-    guests.push(g.id);
+    (w.houses[g.id] ? real : guests).push(g.id);
   }
   const entrants = [...real, ...guests].slice(0, 8);
   const depleted = w.crucible.depleted;

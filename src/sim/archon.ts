@@ -47,6 +47,9 @@ export interface ArchonHouse {
   focus: string;
   blurb: string;
   worlds: number;
+  /** A simulated house's worlds beyond those modelled in full (canon gives most houses several): what its
+   *  holdings beyond the capital stand for, and what it can cede in a war. */
+  beyond?: number;
   might: number;
   views: Views;
   /** Standing among the houses, 0..100: what decides who rises and who falls. */
@@ -168,6 +171,12 @@ export function agreements(w: World, a: string, b: string): { agree: Topic[]; di
   return { agree, differ };
 }
 
+/** The name of one of a house's worlds beyond its capital, the same wherever it is asked for. */
+export function outerWorldName(w: World, houseId: string, i: number): string {
+  const rng = Rng.fromSeed(`${w.seed}/outer/${houseId}/${i}`);
+  return buildWord(rng, { starts: ['Ka', 'Ve', 'Or', 'Tha', 'Sel', 'Mor', 'Dra', 'Cor', 'Bel', 'Hes', 'Ny', 'Ise'], mids: ['r', 'l', 'th', 'v', 'n'], ends: ['os', 'ara', 'eon', 'is', 'une', 'ath', 'el'], midChance: 0.4 });
+}
+
 /** How house a regards house b: the full relation where both are simulated, the register's otherwise. */
 export function regardOf(w: World, a: string, b: string): number {
   if (a === b) return 100;
@@ -208,11 +217,14 @@ function fromCanon(w: World, rng: Rng, year: number): Record<string, ArchonHouse
   const out: Record<string, ArchonHouse> = {};
   for (const c of CANON_HOUSES) {
     const sim = w.houses[c.id];
-    const worlds = sim ? Object.values(w.planets).filter((p) => p.houseId === c.id).length || 1 : rng.int(c.worlds[0], c.worlds[1]);
+    const held = sim ? Object.values(w.planets).filter((p) => p.houseId === c.id).length || 1 : 0;
+    const canonWorlds = rng.int(c.worlds[0], c.worlds[1]);
+    const beyond = sim ? Math.max(0, canonWorlds - held) : 0;
+    const worlds = sim ? held + beyond : canonWorlds;
     const h: ArchonHouse = {
       id: c.id, name: c.name, tier: sim?.tier ?? c.tier, species: sim?.species ?? c.species, speciesKnown: c.speciesKnown,
       ...(c.vassals ? { vassals: c.vassals } : {}),
-      canon: true, simulated: !!sim, focus: c.focus, blurb: sim?.blurb ?? c.blurb, worlds, might: mightOf(c.id),
+      canon: true, simulated: !!sim, focus: c.focus, blurb: sim?.blurb ?? c.blurb, worlds, ...(sim ? { beyond } : {}), might: mightOf(c.id),
       views: { ...c.views }, prestige: 0, founded: 0, capital: sim ? (w.planets[sim.capitalPlanetId]?.name ?? c.name) : (c.capital ?? c.name),
       personality: sim?.personality ?? c.personality, notables: c.notables ?? [], families: c.families ?? [c.name],
     };
@@ -857,7 +869,7 @@ function yearly(w: World, rng: Rng): void {
   const houses = liveHouses(w);
   // Prestige settles toward what a house is.
   for (const h of houses) {
-    if (w.houses[h.id]) h.worlds = Object.values(w.planets).filter((p) => p.houseId === h.id).length || h.worlds;
+    if (w.houses[h.id]) h.worlds = (Object.values(w.planets).filter((p) => p.houseId === h.id).length + (h.beyond ?? 0)) || h.worlds;
     h.prestige = clamp(h.prestige + (basisOf(w, h) - h.prestige) * 0.12 + (rng.next() - 0.5) * 4, 0, 100);
   }
   // Regard drifts toward what views and history make of it; feuds and pacts open and close.
@@ -975,7 +987,9 @@ function maybeFound(w: World, rng: Rng, year: number): void {
   const a = w.archon!;
   const open = openWilds(w).filter((x) => worthOf(x) > 0.3);
   if (!open.length || !rng.chance(0.045)) return;
-  const from = rng.pick(liveHouses(w).filter((h) => !h.simulated && h.id !== w.playerHouseId));
+  // A house on the register, or (once every canon house lives) any house but ours: someone of theirs strikes out.
+  const pool = liveHouses(w).filter((h) => !h.simulated && h.id !== w.playerHouseId);
+  const from = rng.pick(pool.length ? pool : liveHouses(w).filter((h) => h.id !== w.playerHouseId));
   if (!from) return;
   const sp = from.vassals && rng.chance(0.3) ? rng.pick(from.vassals) : from.species;
   const family = rng.pick(CULTURES[sp].familyNames);

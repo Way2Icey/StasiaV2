@@ -1,4 +1,5 @@
 import type { House, SpeciesId } from '../sim/types';
+import { ARCHON_HOUSES } from './archon_houses';
 
 // The four houses of the vertical slice. Personalities come from the
 // species and house notes in the vault.
@@ -15,7 +16,7 @@ export interface HouseSeed extends Omit<House, 'rulerId' | 'standing'> {
   families: FamilySeed[];
 }
 
-export const SLICE_HOUSES: HouseSeed[] = [
+const FIRST_FOUR: HouseSeed[] = [
   {
     id: 'alerion',
     name: 'Alerion',
@@ -89,3 +90,6 @@ export const SLICE_HOUSES: HouseSeed[] = [
     ],
   },
 ];
+
+/** Every house simulated in full: the first four, and since 9.31 the other fourteen of the Archon. */
+export const SLICE_HOUSES: HouseSeed[] = [...FIRST_FOUR, ...ARCHON_HOUSES];

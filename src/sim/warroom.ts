@@ -15,7 +15,7 @@
 // Big fights of ours stop the clock and are fought in the battle engine; the rest are settled here.
 import { Rng } from './rng';
 import { absoluteCycle } from './time';
-import { houseName, personName, shiftRegard, type ArchonHouse } from './archon';
+import { houseName, outerWorldName, personName, shiftRegard, type ArchonHouse } from './archon';
 import { createBattle, battleOf, commandOf, fighterPower, runOut, applyFates, type FighterSpec, type Theatre as BattleTheatre } from './battle';
 import { buildWord, shortName } from './names';
 import { buyPrice, econ, PANIC_PRICE, stewardBuys } from './economy';
@@ -266,7 +266,11 @@ function worldsOfHouse(w: World, h: string): { name: string; capital: boolean }[
   if (w.houses[h]) {
     const cap = w.houses[h]!.capitalPlanetId;
     const ps = Object.values(w.planets).filter((p) => p.houseId === h).sort((a, b) => (a.id === cap ? -1 : b.id === cap ? 1 : 0));
-    return ps.slice(0, 3).map((p) => ({ name: p.name, capital: p.id === cap }));
+    const out = ps.slice(0, 3).map((p) => ({ name: p.name, capital: p.id === cap }));
+    // Its worlds beyond those modelled in full are fought over too.
+    const beyond = (w.archon?.houses[h] as ArchonHouse | undefined)?.beyond ?? 0;
+    for (let i = 0; out.length < 3 && i < beyond; i++) out.push({ name: outerWorldName(w, h, i), capital: false });
+    return out;
   }
   const a = w.archon?.houses[h] as ArchonHouse | undefined;
   const rng = Rng.fromSeed(`${w.seed}/worlds/${h}`);

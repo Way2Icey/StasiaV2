@@ -1,3 +1,5 @@
+import { ARCHON_QUARTERS } from './archon_houses';
+
 // What the economy runs on: othes (the currency, a promise backed by a house's
 // word) and the five resources from the design document. Components are made,
 // not mined. Figures are per Phase unless they say otherwise.
@@ -81,6 +83,8 @@ export const QUARTER_ECONOMY: Record<string, QuarterEconomy> = {
   'The Mirror Court': { flow: { othes: -200 } },
   'The Grand Theatre': { flow: { othes: -150 } },
   'The Whisper Floor': { flow: { othes: 900 }, takings: true },
+  // The other fourteen houses (archon_houses.ts).
+  ...ARCHON_QUARTERS,
 };
 
 /**
@@ -99,6 +103,25 @@ export const ESTATES: Record<string, Flow> = {
   // Serath: fast ships, always short of fuel.
   serath: { othes: 1400, provisions: 230, fuel: -20, components: 8, navisium: -15, metals: -40 },
   shaaliin: { othes: 900, provisions: 420, components: 12, metals: -60, fuel: -15, navisium: -10 },
+  // 9.31: the other fourteen, tuned over simulated years so that each pays its way (its great ships, its
+  // legions, what it must buy) and keeps its own shape: Doven and Varn'Gotha mine the metal and Endama's
+  // colonies a little more; Koren's forges make the components and buy ore; Tavareen's skimmers and Mull's
+  // refineries make the fuel; the farm-worlds of Lumen, TheaSzar, Doven and Myr feed them, and Gholari's
+  // gardens sell food; Lumen, Azure and Murnath live on coin and buy their metal.
+  lumen: { othes: 2175, navisium: -55, metals: -85, provisions: 575, fuel: 12, components: -3 },
+  varngotha: { othes: 3800, navisium: -45, metals: -20, provisions: 245, fuel: -8 },
+  theaszar: { othes: 2075, navisium: -55, metals: -135, provisions: 550, fuel: 7, components: -2 },
+  mull: { othes: 1740, navisium: -40, metals: -155, provisions: 385, fuel: 45, components: -6 },
+  doven: { othes: 1075, navisium: -45, metals: -250, provisions: 595, fuel: 27, components: -6 },
+  myr: { othes: 3185, navisium: -45, metals: 15, provisions: 465, fuel: 2, components: -5 },
+  endama: { othes: 3365, navisium: -15, metals: 40, provisions: 395, fuel: -13, components: -6 },
+  gholari: { othes: 940, navisium: -10, metals: -65, provisions: 20, fuel: -7, components: -6 },
+  koren: { othes: 2350, navisium: -20, metals: -105, provisions: 445, fuel: 4 },
+  tavareen: { othes: 340, navisium: -10, metals: -65, provisions: 55, fuel: 130, components: -5 },
+  vahler: { othes: 1150, navisium: -10, metals: -40, provisions: 35, fuel: 6, components: -4 },
+  murnath: { othes: 165, navisium: -15, metals: -75, provisions: 130, fuel: -7, components: 2 },
+  myrai: { othes: 955, navisium: -10, metals: -45, provisions: 15, fuel: 6, components: 2 },
+  azure: { othes: 215, navisium: -15, metals: -65, provisions: 30, fuel: -9, components: -6 },
 };
 
 // ---------------------------------------------------------------- rates (9.26)
@@ -161,4 +184,19 @@ export const STARTING_STOCK: Record<string, Record<Resource, number>> = {
   torvann: { othes: 9000, navisium: 300, metals: 600, provisions: 2400, fuel: 700, components: 120 },
   serath: { othes: 4500, navisium: 120, metals: 150, provisions: 500, fuel: 150, components: 10 },
   shaaliin: { othes: 5500, navisium: 120, metals: 100, provisions: 450, fuel: 80, components: 10 },
+  // 9.31: the other fourteen, by size and by what each is short of.
+  lumen: { othes: 11000, navisium: 300, metals: 500, provisions: 2000, fuel: 500, components: 120 },
+  varngotha: { othes: 8000, navisium: 260, metals: 900, provisions: 1200, fuel: 400, components: 120 },
+  theaszar: { othes: 8000, navisium: 260, metals: 500, provisions: 1500, fuel: 400, components: 60 },
+  mull: { othes: 7500, navisium: 240, metals: 500, provisions: 1500, fuel: 600, components: 60 },
+  doven: { othes: 12000, navisium: 260, metals: 1200, provisions: 2400, fuel: 500, components: 200 },
+  myr: { othes: 8000, navisium: 260, metals: 400, provisions: 1800, fuel: 700, components: 80 },
+  endama: { othes: 6500, navisium: 160, metals: 500, provisions: 2400, fuel: 500, components: 80 },
+  gholari: { othes: 4500, navisium: 120, metals: 200, provisions: 1200, fuel: 150, components: 30 },
+  koren: { othes: 6000, navisium: 150, metals: 900, provisions: 1500, fuel: 250, components: 150 },
+  tavareen: { othes: 4500, navisium: 120, metals: 200, provisions: 600, fuel: 500, components: 30 },
+  vahler: { othes: 4500, navisium: 110, metals: 150, provisions: 600, fuel: 120, components: 30 },
+  murnath: { othes: 6000, navisium: 120, metals: 300, provisions: 600, fuel: 150, components: 40 },
+  myrai: { othes: 4500, navisium: 110, metals: 150, provisions: 500, fuel: 120, components: 50 },
+  azure: { othes: 7000, navisium: 130, metals: 200, provisions: 500, fuel: 150, components: 30 },
 };

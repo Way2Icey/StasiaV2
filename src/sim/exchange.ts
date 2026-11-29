@@ -107,6 +107,12 @@ const ARCHON_DEMAND: Record<Good, [number, number][]> = {
   components: [[8, 1.5], [9, 1.0], [8, 0.75]],
   navisium: [[12, 1.4], [14, 1.0], [14, 0.8]],
 };
+/** How much of the Archon is not simulated in full, and so buys at the Docks as "the rest of the Archon": all of it
+ *  when four houses were simulated, and the frontier houses and far worlds (two fifths) once every canon house is. */
+export function restOfArchon(world: World): number {
+  const n = Object.keys(world.houses).length;
+  return Math.max(0.4, 1 - Math.max(0, n - 4) / 14 * 0.6);
+}
 /** The frontier, buying in the Reach. */
 const REACH_DEMAND: Partial<Record<Good, [number, number][]>> = {
   fuel: [[30, 1.6], [40, 1.15]],
@@ -314,7 +320,7 @@ function clearing(world: World, rng: Rng): void {
     const bids: Quote[] = [
       ...Object.keys(world.houses).flatMap((h) => houseBids(world, h, g)),
       ...ex.orders.filter((o) => o.side === 'buy' && o.good === g).map((o) => ({ who: o.owner, region: o.region, qty: o.qty, price: o.limit, order: o.id })),
-      ...tranches('archon', REGION_EXCHANGE, g, ARCHON_DEMAND[g], s * dem * (0.9 + rng.next() * 0.2), Math.max(1, s)),
+      ...tranches('archon', REGION_EXCHANGE, g, ARCHON_DEMAND[g], s * dem * restOfArchon(world) * (0.9 + rng.next() * 0.2), Math.max(1, s)),
       ...tranches('frontier', REGION_REACH, g, REACH_DEMAND[g], s * (0.85 + rng.next() * 0.3), Math.max(1, s)),
       { who: 'floor', region: REGION_EXCHANGE, qty: FLOOR_CAP[g], price: cents(BASE_PRICE[g] * FLOOR * (crashOn(world) ? 0.85 : 1)) },
     ];

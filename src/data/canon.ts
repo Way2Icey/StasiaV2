@@ -87,7 +87,7 @@ export const CANON_HOUSES: CanonHouse[] = [
     id: 'mull', name: 'Mull', tier: 'great', species: 'human', speciesKnown: false, focus: 'A Great House',
     blurb: 'A Great House of the Numarade. Little else is on record.',
     worlds: [4, 6], might: 1.1, views: v(0, 0, 0, 0, 0, 0, 0, 0, 0), personality: P(0.5, 0.5, 0.5, 0.5, 0.5, 0.5),
-    families: ['Mull'], capital: 'Mull',
+    families: ['Mull', 'Hask', 'Corrin', 'Telve'], capital: 'Mull',
   },
   {
     id: 'torvann', name: 'Torvann', tier: 'great', species: 'torvann', speciesKnown: true, focus: 'Heavy infantry, sieges and the ethics of war',
@@ -145,7 +145,7 @@ export const CANON_HOUSES: CanonHouse[] = [
     id: 'vahler', name: 'Vahler', tier: 'minor', species: 'velarai', speciesKnown: true, focus: 'Philosophy, culture and peace',
     blurb: 'Velarai philosophers and cultural stewards, pacifist by inclination, who keep careful records of everyone\'s standing but their own.',
     worlds: [1, 2], might: 0.8, views: v(-2, 0, 1, -2, 1, 0, 2, 1, 0), personality: P(0.1, 0.7, 0.3, 0.4, 0.3, 0.4),
-    families: ['Vahler', 'Voxillian', 'Aeloren'], capital: 'Vahl Concord',
+    families: ['Vahler', 'Aeloren', 'Cantis', 'Sere'], capital: 'Vahl Concord',
     notables: [{ name: 'Remiah Voxillian Vahler', role: 'Advisor to the house', note: 'A Velarai foundling raised as family; records, political analysis and vassal relations. Notices what others ignore.', species: 'velarai', age: 20 }],
   },
   {

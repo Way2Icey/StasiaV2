@@ -21,22 +21,26 @@ import { ShipsAt } from './fleet';
 import { LANES, laneRisk, OFFMAP, ourConvoys } from '../sim/lanes';
 import { shipSeen } from '../sim/holdings';
 
-const W = 96;
-const H = 30;
+const W = 128;
+const H = 44;
 
 /** Where each world sits on the map (column, row). */
 /** Where the Reserve, the Exchange Docks and the Outer Reach sit. */
-export const OFF_POS: Record<string, [number, number]> = { reserve: [8, 3], exchange: [40, 13], reach: [92, 19] };
+export const OFF_POS: Record<string, [number, number]> = { reserve: [4, 1], exchange: [62, 22], reach: [122, 28] };
 
+/** The eighteen capitals (9.31): the forge-worlds to the left, the old core in the middle round the Docks, the wet
+ *  worlds to the right and the martial rim along the bottom, as the lanes run. */
 export const MAP_POS: Record<string, [number, number]> = {
-  'alerion-prime': [20, 20],
-  'serath-reach': [56, 7],
-  'shaaliin-lyreth': [84, 13],
-  'torvann-ashfall': [70, 25],
+  'murnath-spire': [10, 4], 'mull-prime': [40, 5], 'myr-tidehold': [72, 5], 'gholari-grove': [100, 4],
+  'doven-underforge': [18, 11], 'lumen-exalt': [48, 12], 'azure-tribunal': [78, 11], 'tavareen-hightavar': [106, 11],
+  'koren-anvil': [8, 19], 'alerion-prime': [30, 19], 'shaaliin-lyreth': [104, 19],
+  'myrai-athenaeum': [44, 27], 'vahler-concord': [76, 27], 'serath-reach': [100, 26],
+  'varngotha-gorhan': [12, 34], 'theaszar-academae': [62, 35], 'torvann-ashfall': [100, 36],
+  'endama-sanctum': [36, 40],
 };
 
 /** Worlds taken or founded in play sit in the spare places of the map. */
-const SPARE: [number, number][] = [[6, 26], [36, 25], [44, 17], [86, 4], [82, 23], [30, 3], [58, 24], [8, 10], [92, 26], [72, 3]];
+const SPARE: [number, number][] = [[24, 27], [86, 33], [124, 6], [60, 42], [114, 42], [4, 42], [88, 18], [56, 30], [26, 2], [120, 36]];
 export function posOf(id: string): [number, number] | undefined {
   if (MAP_POS[id]) return MAP_POS[id];
   if (!/-\d+$/.test(id)) return undefined;

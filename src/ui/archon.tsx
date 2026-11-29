@@ -17,7 +17,7 @@ import { CANON_HOUSES, TOPICS, TOPIC_ENDS, TOPIC_LABEL, type Views } from '../da
 import { CLIMATE_LABEL, HAZARD_LABEL, worthOf, wildLabel } from '../sim/frontier';
 import { SPECIES } from '../data/species';
 import { attitude, attitudeColor } from '../sim/relations';
-import { createWorld } from '../sim/world';
+import { createWorld, PLAYABLE_HOUSES } from '../sim/world';
 import { beginLegendHunt, beginPact, whyNoAgent } from '../sim/scenes_api';
 import { dateParts, formatDate } from '../sim/time';
 import type { World } from '../sim/types';
@@ -410,7 +410,7 @@ export function FrontierPage() {
 
 // ---------------------------------------------------------------- new game
 
-const PLAYABLE = new Set(['alerion', 'torvann', 'serath', 'shaaliin']);
+const PLAYABLE = new Set(PLAYABLE_HOUSES);
 type Start = 'highroy' | 'knight' | 'councillor' | 'founder';
 const STARTS: { id: Start; label: string; note: string; ready: boolean }[] = [
   { id: 'highroy', label: 'Highroy', note: 'Rule the house: its council, its knights, its worlds and its seat.', ready: true },

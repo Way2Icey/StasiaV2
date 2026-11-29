@@ -93,7 +93,7 @@ export const BOUNTY_ORBITS = 4;
 const KITS = ['a Caige residue lens', 'gravitic anchor spikes', 'a pulse cage folded into a case', 'a tracker\'s CDI analyser', 'a long rifle with a cracked stock', 'a borrowed Caige that does not like them', 'thermal cuffs and a lot of patience', 'nothing but a knife and a ship'];
 const EPITHETS = ['the Quiet', 'Lantern', 'the Ledger', 'Glasshand', 'the Ninth', 'Driftwake', 'the Collector', 'Old Iron', 'Seven Doors', 'the Long Count', 'Hollow', 'Ashlight'];
 const FORMS = ['a greatblade', 'a spear', 'twin daggers', 'a war-hammer', 'a chain-whip', 'claws', 'a bow of light', 'a long axe', 'a hooked glaive'];
-const SPECIES_POOL = ['human', 'serathi', 'torvann', 'shaaliin', 'doven', 'fokari', 'gholari', 'thessari'];
+const SPECIES_POOL = ['human', 'serathi', 'torvann', 'shaaliin', 'doven', 'fokari', 'gholari', 'thessari', 'korenite', 'draychi', 'varngotha', 'murnath'];
 
 export function ensureBounties(w: World): BountyState {
   // Old grudges, from before there was a board, are already settled.

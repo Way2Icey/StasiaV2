@@ -104,10 +104,15 @@ describe('world generation', () => {
     expect(serialize(createWorld('same'))).toBe(serialize(createWorld('same')));
     expect(serialize(createWorld('same'))).not.toBe(serialize(createWorld('other')));
   });
-  it('builds the slice: four houses, four capitals, named people', () => {
+  it('builds the Archon: all eighteen houses, each with its capital and named people', () => {
     const w = createWorld();
-    expect(Object.keys(w.houses).sort()).toEqual(['alerion', 'serath', 'shaaliin', 'torvann']);
-    expect(Object.keys(w.planets)).toHaveLength(4);
+    expect(Object.keys(w.houses)).toHaveLength(18);
+    for (const id of ['alerion', 'serath', 'shaaliin', 'torvann', 'lumen', 'varngotha', 'theaszar', 'mull', 'doven', 'myr', 'endama', 'gholari', 'koren', 'tavareen', 'vahler', 'murnath', 'myrai', 'azure']) {
+      const h = w.houses[id]!;
+      expect(w.planets[h.capitalPlanetId]?.houseId).toBe(id);
+      expect(h.rulerId && w.characters[h.rulerId]?.alive).toBeTruthy();
+    }
+    expect(Object.keys(w.planets)).toHaveLength(18);
     expect(w.planets['alerion-prime']!.sectors).toHaveLength(7);
     const people = Object.values(w.characters);
     expect(people.filter((c) => c.tier === 'full').length).toBeGreaterThanOrEqual(40);

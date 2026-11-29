@@ -1,4 +1,5 @@
 import type { PortLevel, SpeciesId } from '../sim/types';
+import { ARCHON_PLANETS } from './archon_houses';
 
 // Capitals for the slice. Alerion Prime follows the planet mockup; the rival
 // capitals are lighter until their planet pages are designed.
@@ -38,7 +39,7 @@ export interface PlanetSeed {
   sectors: SectorSeed[];
 }
 
-export const SLICE_PLANETS: PlanetSeed[] = [
+const FIRST_FOUR: PlanetSeed[] = [
   {
     id: 'alerion-prime',
     name: 'Alerion Prime',
@@ -185,3 +186,5 @@ export const SLICE_PLANETS: PlanetSeed[] = [
     ],
   },
 ];
+
+export const SLICE_PLANETS: PlanetSeed[] = [...FIRST_FOUR, ...ARCHON_PLANETS];

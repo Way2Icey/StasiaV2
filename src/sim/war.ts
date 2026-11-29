@@ -23,7 +23,7 @@ import { logRecord } from './records';
 import { addThread } from './storystate';
 import { ensureTheatre, joinTheatre, theatreTurn } from './warroom';
 import { spend } from './bills';
-import { RAISE_BILL } from '../data/economy';
+import { ESTATES, RAISE_BILL, type Resource } from '../data/economy';
 import { createBattle, battleOf, commandOf, fighterPower, outcomes, runOut, applyFates, type FighterSpec, type Theatre } from './battle';
 import { absoluteCycle, addCycles, CYCLES_PER_ORBIT, CYCLES_PER_PHASE, CYCLES_PER_YEAR, dateParts } from './time';
 import { isAway } from './court';
@@ -31,7 +31,7 @@ import { econ } from './economy';
 import { createCharacter } from './characters';
 import { commonerFamily } from './world';
 import { fireStage, makeCtx } from './events';
-import { affinity, houseName, liveHouses, personName, regardOf, shiftRegard, table, type ArchonHouse, type Motion } from './archon';
+import { affinity, houseName, liveHouses, outerWorldName, personName, regardOf, shiftRegard, table, type ArchonHouse, type Motion } from './archon';
 import { worthOf, wildLabel, type Wild } from './frontier';
 import { rosterOf } from './crucible';
 import { hasFit, lostShip, powerOf, shipLog, type CapitalShip } from './fleet';
@@ -1003,6 +1003,20 @@ function takeWorld(w: World, rng: Rng, winner: string, loser: string, named?: st
     const cap0 = w.houses[loser]!.capitalPlanetId;
     const p = Object.values(w.planets).find((x) => x.houseId === loser && x.id !== cap0);
     if (p && isSim(w, winner)) { p.houseId = winner; for (const s of p.sectors) s.controllerFamilyId = null; if (lh) lh.worlds = Math.max(1, lh.worlds - 1); return `House ${L} cedes ${p.name} to House ${W}.`; }
+    // One of its worlds beyond the capital: the winner gets the world, and the loser's holdings shrink by its share.
+    if (lh && (lh.beyond ?? 0) > 0 && isSim(w, winner)) {
+      // Each world beyond the capital carries an equal part of what the house's holdings make.
+      const ceded = (econ(w, loser).boons ?? []).filter((b) => / ceded to House /.test(b.label)).length;
+      const share = 1 / (lh.beyond! + ceded);
+      lh.beyond! -= 1;
+      lh.worlds = Math.max(1, lh.worlds - 1);
+      if (wh) wh.worlds += 1;
+      const name = named ?? outerWorldName(w, loser, lh.beyond!);
+      makePlanet(w, rng, winner, name, `Ceded by House ${L} in ${w.date.year}. Its people have not yet decided what they think of us.`, { [lh.species]: 70, human: 30 } as Partial<Record<SpeciesId, number>>);
+      const flow = Object.fromEntries(Object.entries(ESTATES[loser] ?? {}).map(([r, v]) => [r, -Math.round((v as number) * share)]).filter(([, v]) => v)) as Partial<Record<Resource, number>>;
+      if (Object.keys(flow).length) econ(w, loser).boons.push({ id: `b${w.nextId++}`, label: `${name}, ceded to House ${W}`, flow, until: addCycles(w.date, CYCLES_PER_YEAR * 500) });
+      return `House ${L} cedes the world of ${name} to House ${W}.`;
+    }
     // A simulated house's capital is not taken: one of its places, if it has one; tribute if not.
     const site = Object.values(w.places?.sites ?? {}).find((s) => s.holdable && s.holder === loser);
     if (site && isSim(w, winner)) { transferSite(w, site, winner, 'terms'); return `House ${L} cedes ${site.name} to House ${W}.`; }

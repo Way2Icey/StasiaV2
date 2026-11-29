@@ -288,12 +288,11 @@ function between(rng: Rng, [a, b]: [number, number]): number {
   return a + Math.floor(rng.next() * (b - a + 1));
 }
 
-const SPECIES_OF: Record<string, SpeciesId> = { alerion: 'fokari', serath: 'serathi', torvann: 'torvann', shaaliin: 'shaaliin' };
 
 function houseSpecies(world: World, houseId: string, rng: Rng): SpeciesId {
   const cap = world.planets[world.houses[houseId]?.capitalPlanetId ?? '']?.sectors[0];
   if (cap && rng.chance(0.6)) return rng.weighted(Object.entries(cap.peoples) as [SpeciesId, number][]);
-  return SPECIES_OF[houseId] ?? rng.pick(['fokari', 'thessari', 'torvann', 'serathi', 'shaaliin', 'doven', 'gholari'] as SpeciesId[]);
+  return world.houses[houseId]?.species ?? rng.pick(['fokari', 'thessari', 'torvann', 'serathi', 'shaaliin', 'doven', 'gholari'] as SpeciesId[]);
 }
 
 function registry(rng: Rng, from: string): string {
@@ -384,7 +383,7 @@ function freeNotable(world: World, rng: Rng, houseIds: string[]): Character | un
   return pool.length ? rng.pick(pool) : undefined;
 }
 
-const WARSHIP_PREFIX: Record<string, string> = { alerion: 'ASV', serath: 'SRV', torvann: 'TWS', shaaliin: 'LSV' };
+const WARSHIP_PREFIX: Record<string, string> = { alerion: 'ASV', serath: 'SRV', torvann: 'TWS', shaaliin: 'LSV', lumen: 'LXV', varngotha: 'VGS', theaszar: 'TSV', mull: 'MHV', doven: 'DGS', myr: 'MTV', endama: 'ESW', gholari: 'GSV', koren: 'KAV', tavareen: 'HTV', vahler: 'VCV', murnath: 'NSV', myrai: 'MAV', azure: 'ATV' };
 
 /** A ship of some ordinary sort, arriving at a port (ours, or a rival's we watch). */
 function arrival(world: World, rng: Rng, sector: Sector): Ship {

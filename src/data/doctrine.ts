@@ -1,3 +1,4 @@
+import { MORE_DOCTRINE } from './archon_houses';
 // The War Room's vocabulary: what a group can be told to be, how a house fights a whole war, and the
 // doctrines it has drilled. Thirteen roles for the ground and thirteen for the void; eight theatre-wide
 // instructions; thirteen doctrine cards, of which a house carries four at most.
@@ -156,4 +157,5 @@ export const HOUSE_DOCTRINE: Record<string, HouseDoctrine> = {
   murnath: { style: 'attrition', cards: ['fortress', 'attrition', 'elastic'], tell: 'They built your fortresses. They built theirs better.' },
   alerion: { style: 'raid', cards: ['whispers', 'silent', 'supply'], tell: 'Alerion knows where you are before you do.' },
   azure: { style: 'balanced', cards: ['whispers', 'elastic'], tell: 'They would rather talk, and they fight as if they mean to.' },
+  ...(MORE_DOCTRINE as unknown as Record<string, HouseDoctrine>),
 };

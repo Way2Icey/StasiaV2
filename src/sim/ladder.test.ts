@@ -98,7 +98,8 @@ describe('the council has its say', () => {
     const champ = Object.values(w.characters).find((x) => x.houseId === P && x.seat === 'champion')!;
     w.ladder.proposals.push({ id: 'blX', aspirantId: '', teacherId: champ.id, readiness: 'ready', expires: { year: w.date.year + 1, cycle: 0 }, scout: true, local: { name: 'Grisk', skill: 14, where: 'the Chain Yard', planetId: Object.values(w.planets)[0]!.id, sectorId: Object.values(w.planets)[0]!.sectors[0]!.id, record: '3 wins on one card' } });
     w = answerBlooding(w, 'blX', 'word');
-    const g = Object.values(w.characters).find((x) => x.name.given === 'Grisk' && x.houseId === P)!;
+    // The newest Grisk of ours: the world may already hold another by that name.
+    const g = Object.values(w.characters).filter((x) => x.name.given === 'Grisk' && x.houseId === P).sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)))[0]!;
     expect(g).toBeDefined();
     expect(stageOf(w, g.id)).toBe('blooded');
   });

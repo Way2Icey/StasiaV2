@@ -118,9 +118,13 @@ describe('the Archon', () => {
 
   it('the Crucible draws houses from the register, with canon people', () => {
     const w = createWorld();
-    expect(guestOf(w, 'myr')?.name).toBe('Myr');
+    // Every canon house now lives in full: only houses beyond the canon come as guests.
+    expect(guestOf(w, 'myr')).toBeUndefined();
     expect(guestOf(w, 'alerion')).toBeUndefined();
     expect(guestOf(w, 'g-veyr')?.name).toBe('Veyr');
+    // The canon people of House Myr are real people of the house.
+    const myr = Object.values(w.characters).filter((c) => c.houseId === 'myr').map((c) => c.name.given);
+    expect(myr).toEqual(expect.arrayContaining(['Zarei', 'Eris', 'Sorin']));
   });
 
   it('our seat is asked, and every answer works', () => {

@@ -365,7 +365,7 @@ function grant(w: World, rng: Rng, c: Character, a: Ambition, au: Audience) {
       break;
     case 'abroad': {
       const post = Object.values(w.embassies ?? {}).find((e) => e.guest === P && !e.ambassadorId && relation(w, e.host, P) > -50);
-      if (post && !c.seat) {
+      if (post && !c.seat && c.id !== w.archon?.numarade.exarchon?.personId) {
         post.ambassadorId = c.id;
         post.since = w.date;
         c.flags.push({ id: 'posted', since: w.date, detail: `ambassador to ${H(w, post.host)}` });

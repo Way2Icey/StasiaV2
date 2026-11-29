@@ -43,7 +43,7 @@ function bringHome(c: Character, w: World) {
 function aiPick(world: World, house: string): Character | undefined {
   const taken = new Set(Object.values(world.embassies ?? {}).map((e) => e.ambassadorId));
   return Object.values(world.characters)
-    .filter((c) => c.alive && c.houseId === house && c.tier === 'full' && !c.seat && !isAway(world, c.id) && !taken.has(c.id))
+    .filter((c) => c.alive && c.houseId === house && c.tier === 'full' && !c.seat && c.id !== world.archon?.numarade.exarchon?.personId && !isAway(world, c.id) && !taken.has(c.id))
     .sort((a, b) => b.stats.diplomacy + b.stats.eloquence - (a.stats.diplomacy + a.stats.eloquence))[0];
 }
 

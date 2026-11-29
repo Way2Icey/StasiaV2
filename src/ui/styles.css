@@ -421,11 +421,11 @@ pre.ascii .b { font-weight: 700; }
   .shell { flex-direction: column; }
   .rail { border-bottom: 0; }
   .panel pre.ascii { font-size: min(14px, calc((100vw - 64px) / 49.5)); overflow-x: hidden; }
-  .panel pre.ascii.map { font-size: min(14px, calc((100vw - 64px) / 58)); }
+  .panel pre.ascii.map { font-size: min(14px, calc((100vw - 64px) / 77)); }
   .desk-item { grid-template-columns: 30px 72px minmax(0, 1fr); }
   .desk-item .when { display: none; }
 }
-pre.ascii.map { font-size: 14px; line-height: 1.15; }
+pre.ascii.map { font-size: min(13px, calc((66vw - 80px) / 77)); line-height: 1.15; }
 .maplabel { background: none; border: 0; padding: 0; font: inherit; color: var(--fg); font-weight: 700; cursor: pointer; }
 .maplabel:hover { background: var(--line-soft); }
 .maplabel.inv, pre.ascii .inv { background: var(--fg); color: var(--ink); }
