@@ -116,7 +116,7 @@ export const ESTATE_SITES: Record<string, SiteDef[]> = {
   ],
   azure: [
     { key: 'embassies', name: "The embassies abroad", kind: 'market', flow: { othes: 215 }, note: "What the courts pay Azure to write their treaties." },
-    { key: 'gardens', name: "The garden estates", kind: 'farms', flow: { provisions: 30 }, note: "Orchards and gardens." },
+    { key: 'gardens', name: "The garden estates", kind: 'farms', flow: { provisions: 85 }, note: "Orchards and gardens." },
   ],
 };
 

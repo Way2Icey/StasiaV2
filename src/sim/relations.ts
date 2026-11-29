@@ -13,7 +13,7 @@ export function shiftRelation(world: World, from: string, to: string, by: number
   const book = (world.relations[from] ??= {});
   const before = book[to] ?? 0;
   const after = by > 0 ? Math.min(Math.max(before, cap), before + by) : before + by;
-  book[to] = Math.round(clamp(after, -100, 100));
+  book[to] = Math.round(clamp(after, -100, 100)) || 0;
   return book[to]! - before;
 }
 

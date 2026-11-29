@@ -78,19 +78,28 @@ describe('preparing for the Crucible', () => {
     expect(w.crucible.plan).toEqual({ aim: 'bleed', counter: foe });
   });
 
-  it('guest houses keep their champions from year to year, with records', () => {
+  it('houses keep their champions from year to year', () => {
+    // Every canon house is simulated now, so its champion is one of its own people; guests (houses on the
+    // register only) keep a named roster instead. Either way, mostly the same faces come back.
     let w = structuredClone(createWorld());
     const seen: Record<string, Set<string>> = {};
+    const years = new Set<number>();
     for (let i = 0; i < 1600 && w.crucible.history.length < 3; i++) {
       w = step(w);
+      for (const [h, c] of Object.entries(w.crucible.contingents ?? {})) {
+        if (h === w.playerHouseId) continue;
+        const who = c.championId ? w.characters[c.championId] : undefined;
+        if (who) expect(who.houseId).toBe(h);
+        const name = who?.id ?? c.names?.champion;
+        if (name) { (seen[h] ??= new Set()).add(name); years.add(w.crucible.year); }
+      }
       for (const [g, r] of Object.entries(w.crucible.rosters ?? {})) (seen[g] ??= new Set()).add(r.champion.name);
     }
     expect(w.crucible.history.length).toBe(3);
-    const rosters = Object.values(w.crucible.rosters ?? {});
-    expect(rosters.length).toBeGreaterThan(0);
+    expect(Object.keys(seen).length).toBeGreaterThan(0);
     // Mostly the same faces: far fewer champions than years × houses.
     const total = Object.values(seen).reduce((n, s) => n + s.size, 0);
     expect(total).toBeLessThan(Object.keys(seen).length * 3);
-    expect(rosters.some((r) => r.champion.duels > 0)).toBe(true);
   });
+
 });

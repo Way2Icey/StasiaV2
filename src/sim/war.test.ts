@@ -43,19 +43,25 @@ describe('war', () => {
 
   it('a war we declare is fought on fronts, with battles of ours, and ends in terms', () => {
     let w = createWorld('war-a');
-    expect(cannotDeclare(w, 'myr', 'war')).toBeNull();
-    w = declareWar(w, 'myr', 'tribute', 'war');
+    // Myr's fleet is the biggest in the Archon and would hold its approach all year: a house we can reach.
+    expect(cannotDeclare(w, 'gholari', 'war')).toBeNull();
+    w = declareWar(w, 'gholari', 'tribute', 'war');
     const war = activeWars(w)[0]!;
     expect(war.fronts.map((f) => f.kind).sort()).toEqual(['border', 'orbit']);
     expect(formationsOf(w, w.playerHouseId).every((f) => f.front)).toBe(true);
-    // In the War Room: the fleet goes for the space over their capital, the host rides behind it.
+    // In the War Room: the fleet clears their approach, where Gholari keeps its ships, and the host rides behind it.
     const t = theatreOf(war)!;
-    const orbit = Object.values(t.nodes).find((n) => n.kind === 'orbit' && n.target)!;
-    for (const g of Object.values(t.groups).filter((x) => x.house === w.playerHouseId)) w = orderGroup(w, war.id, g.id, { to: g.domain === 'void' ? orbit.id : 'myr:ap' });
+    for (const g of Object.values(t.groups).filter((x) => x.house === w.playerHouseId)) w = orderGroup(w, war.id, g.id, { to: 'gholari:ap' });
     let battles = 0;
     for (let i = 0; i < 60 && w.war!.wars.find((x) => x.id === war.id)!.status === 'active'; i++) {
       w = run(w, 20);
       battles = (w.battles?.list ?? []).filter((b) => b.kind === 'war').length;
+      // At their approach, press on: the fleet for the space over their capital, the host down onto it.
+      const tt = theatreOf(w.war!.wars.find((x) => x.id === war.id)!);
+      if (tt) for (const g of Object.values(tt.groups).filter((x) => x.house === w.playerHouseId && x.at === 'gholari:ap' && !x.to && x.n > 0)) {
+        // The host lands only once the space above is ours: until then it waits.
+        try { w = orderGroup(w, war.id, g.id, { to: g.domain === 'void' ? 'gholari:w0:o' : 'gholari:w0:g' }); } catch { /* not yet */ }
+      }
     }
     const done = w.war!.wars.find((x) => x.id === war.id)!;
     expect(done.status).toBe('ended');

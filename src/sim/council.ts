@@ -49,7 +49,7 @@ function initialRelations(world: World, rng: Rng) {
       if (a === b || world.relations[a]![b] !== undefined) continue;
       const p = world.houses[a]!.personality;
       const base = (p.honour - p.aggression) * 25 - p.isolation * 10 + rng.int(-10, 10);
-      world.relations[a]![b] = Math.round(clamp(base, -60, 60));
+      world.relations[a]![b] = Math.round(clamp(base, -60, 60)) || 0;
     }
   }
 }

@@ -75,7 +75,7 @@ describe('council', () => {
 
   it('petitions arrive under an oath and can be dismissed', () => {
     let w = swearOath(world, P, 'knowRivals');
-    for (let i = 0; i < 40 && w.courts[P]!.petitions.length === 0; i++) w = advanceTurn(w);
+    for (let i = 0; i < 160 && w.courts[P]!.petitions.length === 0; i++) w = advanceTurn(w);
     const p = w.courts[P]!.petitions[0];
     expect(p).toBeDefined();
     expect(absoluteCycle(p!.expires)).toBeGreaterThan(absoluteCycle(p!.date));

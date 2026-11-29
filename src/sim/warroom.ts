@@ -1284,6 +1284,8 @@ function settle(w: World, war: War, t: TheatreState, node: WNode, domain: Domain
   t.reports.unshift(rep);
   t.reports = t.reports.slice(0, 40);
   say(t, w, text, weight >= 1 || groups.attackers.concat(groups.defenders).some((g) => g.house === w.playerHouseId), winner);
+  // The war's own record keeps its battles too (not the forecast's imagined ones).
+  if (!t.sim) { war.log.push({ date: w.date, text, big: weight >= 1 }); if (war.log.length > 80) war.log.shift(); }
   return rep;
 }
 

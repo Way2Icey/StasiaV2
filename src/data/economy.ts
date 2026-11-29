@@ -121,7 +121,7 @@ export const ESTATES: Record<string, Flow> = {
   vahler: { othes: 1150, navisium: -10, metals: -40, provisions: 35, fuel: 6, components: -4 },
   murnath: { othes: 165, navisium: -15, metals: -75, provisions: 130, fuel: -7, components: 2 },
   myrai: { othes: 955, navisium: -10, metals: -45, provisions: 15, fuel: 6, components: 2 },
-  azure: { othes: 215, navisium: -15, metals: -65, provisions: 30, fuel: -9, components: -6 },
+  azure: { othes: 215, navisium: -15, metals: -65, provisions: 85, fuel: -9, components: -6 },
 };
 
 // ---------------------------------------------------------------- rates (9.26)
